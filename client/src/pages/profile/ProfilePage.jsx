@@ -55,7 +55,7 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto pb-12 animate-fade-in font-['Outfit']">
+    <div className="space-y-6 max-w-4xl mx-auto pb-12 animate-fade-in font-sans">
       {/* Header */}
       <div>
         <h1 className="text-[30px] font-semibold leading-[37.5px] text-[#0f172a] tracking-tight">

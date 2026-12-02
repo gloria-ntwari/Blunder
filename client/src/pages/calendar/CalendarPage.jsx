@@ -188,7 +188,7 @@ export default function CalendarPage() {
   );
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12 animate-fade-in font-['Outfit']">
+    <div className="space-y-6 max-w-7xl mx-auto pb-12 animate-fade-in font-sans">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>

@@ -391,7 +391,7 @@ export default function AdminUsersPage() {
   };
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12 animate-fade-in font-['Outfit']">
+    <div className="space-y-6 max-w-7xl mx-auto pb-12 animate-fade-in font-sans">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
@@ -900,7 +900,7 @@ export default function AdminUsersPage() {
       {/* Invite Success Modal */}
       {invitedSuccessInfo && (
         <Modal onClose={() => setInvitedSuccessInfo(null)} maxWidth="max-w-md">
-          <div className="p-6 space-y-4 font-['Outfit']">
+          <div className="p-6 space-y-4 font-sans">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
@@ -953,7 +953,7 @@ export default function AdminUsersPage() {
       {/* Edit User Modal */}
       {showEditModal && editUser && (
         <Modal onClose={() => setShowEditModal(false)} maxWidth="max-w-md">
-          <div className="p-6 space-y-4 font-['Outfit']">
+          <div className="p-6 space-y-4 font-sans">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <Pencil className="w-5 h-5 text-[#2383c9]" />

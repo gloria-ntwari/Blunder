@@ -19,6 +19,7 @@ import {
   Music2,
   Trophy,
   CarFront,
+  PartyPopper,
 } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { useNotificationStore } from '../../store/notificationStore';
@@ -65,7 +66,7 @@ export default function Sidebar({ isOpen = false, onClose = () => {}, collapsed 
           className="fixed inset-0 bg-slate-950/30 z-30 lg:hidden cursor-default"
         />
       )}
-      <aside className={`fixed inset-y-0 left-0 w-[min(18rem,calc(100vw-2rem))] bg-white flex flex-col justify-between select-none z-40 font-['Outfit'] rounded-r-lg overflow-hidden border border-slate-200/60 shadow-xl transition-all duration-200 lg:relative lg:inset-auto lg:z-20 lg:overflow-visible ${collapsed ? 'lg:w-[4.5rem]' : 'lg:w-64'} lg:h-full lg:rounded-lg lg:shadow-none lg:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+      <aside className={`fixed inset-y-0 left-0 w-[min(18rem,calc(100vw-2rem))] bg-white flex flex-col justify-between select-none z-40 font-sans rounded-r-lg overflow-hidden border border-slate-200/60 shadow-xl transition-all duration-200 lg:relative lg:inset-auto lg:z-20 lg:overflow-visible ${collapsed ? 'lg:w-[4.5rem]' : 'lg:w-64'} lg:h-full lg:rounded-lg lg:shadow-none lg:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 lg:hidden">
           <span className="text-sm font-semibold text-[#0f172a]">Navigation</span>
           <button type="button" onClick={onClose} aria-label="Close navigation" className="p-2 rounded-lg text-slate-500 hover:bg-slate-100">
@@ -151,6 +152,10 @@ export default function Sidebar({ isOpen = false, onClose = () => {}, collapsed 
                 <span className={collapsed ? 'lg:hidden' : ''}>{t('nav.calendar', 'Calendar')}</span>
               </>
             )}
+          </NavLink>
+
+          <NavLink to="/events" onClick={onClose} title="Events" className={({ isActive }) => navLinkClass(isActive)}>
+            {({ isActive }) => <>{isActive && indicator}<PartyPopper className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-500'}`} /><span className={collapsed ? 'lg:hidden' : ''}>Events</span></>}
           </NavLink>
 
           <NavLink to="/taxi" onClick={onClose} title="Taxi Bookings" className={({ isActive }) => navLinkClass(isActive)}>

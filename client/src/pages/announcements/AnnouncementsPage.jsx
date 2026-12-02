@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import {
   Bell,
@@ -35,6 +36,7 @@ export default function AnnouncementsPage() {
   const [openReactionPicker, setOpenReactionPicker] = useState(null);
   const [activeTab, setActiveTab] = useState('all');
   const [loading, setLoading] = useState(true);
+  const [fullScreenImage, setFullScreenImage] = useState(null);
 
   // Create / Edit modal (shared)
   const [showModal, setShowModal] = useState(false);
@@ -259,7 +261,7 @@ export default function AnnouncementsPage() {
   );
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12 animate-fade-in font-['Outfit']">
+    <div className="space-y-6 max-w-7xl mx-auto pb-12 animate-fade-in font-sans">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
@@ -382,11 +384,18 @@ export default function AnnouncementsPage() {
               {ann.expires_at && <p className="mt-2 text-xs text-[#64748b]">Expires {format(new Date(ann.expires_at), 'd MMM yyyy, HH:mm')}</p>}
 
               {ann.image_url && (
-                <img
-                  src={ann.image_url}
-                  alt=""
-                  className="w-full h-40 md:float-right md:w-52 md:h-32 md:ml-5 md:mb-2 object-cover rounded-lg border border-slate-100"
-                />
+                <button
+                  type="button"
+                  onClick={() => setFullScreenImage({ src: ann.image_url, alt: ann.title || 'Announcement image' })}
+                  className="mb-2 block w-full overflow-hidden rounded-lg border border-slate-100 text-left md:float-right md:ml-5 md:mb-2 md:w-52"
+                  aria-label={`View image for ${ann.title || 'announcement'} full screen`}
+                >
+                  <img
+                    src={ann.image_url}
+                    alt={ann.title || 'Announcement'}
+                    className="h-40 w-full cursor-zoom-in object-cover transition hover:opacity-90 md:h-32"
+                  />
+                </button>
               )}
 
               <h2 className="text-base md:text-lg font-bold text-[#0f172a] mt-3 break-words">{ann.title}</h2>
@@ -433,7 +442,7 @@ export default function AnnouncementsPage() {
       {/* Create Announcement Modal */}
       {showModal && (
         <Modal onClose={() => setShowModal(false)} maxWidth="max-w-lg">
-          <div className="p-6 space-y-5 font-['Outfit']">
+          <div className="p-6 space-y-5 font-sans">
             {/* Header */}
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
@@ -663,6 +672,31 @@ export default function AnnouncementsPage() {
             </form>
           </div>
         </Modal>
+      )}
+      {fullScreenImage && createPortal(
+        <div
+          className="fixed inset-0 z-[11000] flex h-[100dvh] w-screen items-center justify-center overflow-hidden bg-black p-4 sm:p-8"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Full-screen announcement image"
+          onClick={() => setFullScreenImage(null)}
+        >
+          <button
+            type="button"
+            onClick={() => setFullScreenImage(null)}
+            className="absolute right-4 top-4 z-10 rounded-full bg-[#1a2b49] p-3 text-white shadow-lg hover:bg-[#263b60]"
+            aria-label="Close full-screen image"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          <img
+            src={fullScreenImage.src}
+            alt={fullScreenImage.alt}
+            className="max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-2rem)] object-contain sm:max-h-[calc(100dvh-4rem)] sm:max-w-[calc(100vw-4rem)]"
+            onClick={(event) => event.stopPropagation()}
+          />
+        </div>,
+        document.body,
       )}
       <ConfirmModal
         open={confirmState.open}

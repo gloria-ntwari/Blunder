@@ -181,7 +181,7 @@ export default function OverviewPage() {
   ];
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12 animate-fade-in font-['Outfit']">
+    <div className="space-y-6 max-w-7xl mx-auto pb-12 animate-fade-in font-sans">
       {/* Active Snack Alert Banner */}
       {activeSnackAlerts.length > 0 && (
         <div className="bg-[#fff7ed] border border-[#f97316]/30 p-4 rounded-lg flex items-start gap-3 shadow-xs">

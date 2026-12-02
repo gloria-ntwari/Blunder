@@ -236,7 +236,7 @@ export default function FoodMenuPage() {
   );
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12 animate-fade-in font-['Outfit']">
+    <div className="space-y-6 max-w-7xl mx-auto pb-12 animate-fade-in font-sans">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
@@ -432,7 +432,7 @@ export default function FoodMenuPage() {
       {/* Add / Edit Meal Modal */}
       {showAddModal && (
         <Modal onClose={() => setShowAddModal(false)} maxWidth="max-w-md">
-          <div className="p-6 space-y-5 font-['Outfit']">
+          <div className="p-6 space-y-5 font-sans">
             {/* Header */}
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
@@ -565,7 +565,7 @@ export default function FoodMenuPage() {
       {/* Post Snack Alert Modal */}
       {showSnackModal && (
         <Modal onClose={() => setShowSnackModal(false)} maxWidth="max-w-md">
-          <div className="p-6 space-y-5 font-['Outfit']">
+          <div className="p-6 space-y-5 font-sans">
             {/* Header */}
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <div className="flex items-center gap-2.5">

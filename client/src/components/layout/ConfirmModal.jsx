@@ -32,7 +32,7 @@ export default function ConfirmModal({
 
       {/* Card */}
       <div
-        className="relative bg-white rounded-lg border border-slate-200/80 shadow-2xl w-full max-w-sm animate-fade-in p-6 space-y-4 font-['Outfit']"
+        className="relative bg-white rounded-lg border border-slate-200/80 shadow-2xl w-full max-w-sm animate-fade-in p-6 space-y-4 font-sans"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Icon + title */}

@@ -291,7 +291,7 @@ export default function SchulhausPage() {
   const suggestions = songs.filter((song) => song.suggestion_count > 0)
     .sort((left, right) => right.vote_count - left.vote_count || right.suggestion_count - left.suggestion_count);
   return (
-    <div className="mx-auto max-w-7xl space-y-6 pb-12 font-['Outfit']">
+    <div className="mx-auto max-w-7xl space-y-6 pb-12 font-sans">
     
         
         <div className="relative flex flex-col justify-between gap-5 sm:flex-row sm:items-end">

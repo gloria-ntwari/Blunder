@@ -52,7 +52,7 @@ function PersonSearch({ onSelect, selected, placeholder = 'Search by name', disa
 
 function Modal({ title, onClose, children }) {
   return <SharedModal onClose={onClose} maxWidth="max-w-lg">
-    <div className="font-['Outfit']">
+    <div className="font-sans">
       <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
         <h2 className="text-base font-bold text-[#0f172a]">{title}</h2>
         <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-[#64748b] transition-colors hover:bg-slate-100 hover:text-[#0f172a]" aria-label="Close">
@@ -179,7 +179,7 @@ export default function LundesligaPage() {
     </div>
   );
 
-  return <div className="mx-auto max-w-7xl space-y-6 pb-12 font-['Outfit'] animate-fade-in">
+  return <div className="mx-auto max-w-7xl space-y-6 pb-12 font-sans animate-fade-in">
     <header><h1 className="text-[30px] font-semibold leading-[37.5px] tracking-tight text-[#0f172a]">Lundesliga</h1><p className="mt-0.5 text-[16px] leading-6 text-[#64748b]">School football between the houses. Follow fixtures, results and goals.</p></header>
     <nav aria-label="Lundesliga sections" className="flex gap-2 overflow-x-auto pb-1">
       {tabs.map(({ id, label, icon: Icon }) => <button key={id} type="button" onClick={() => setActiveTab(id)} className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold transition ${activeTab === id ? 'bg-[#1a2b49] text-white shadow-xs' : 'border border-slate-200/70 bg-white text-[#64748b] hover:border-slate-300'}`}><Icon className="h-3.5 w-3.5" />{label}</button>)}

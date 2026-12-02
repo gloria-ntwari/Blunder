@@ -81,7 +81,7 @@ export default function Topbar({ onMenuClick = () => {} }) {
   };
 
   return (
-    <header className="h-14 bg-white border border-slate-200/60 px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0 relative z-20 font-['Outfit'] rounded-lg">
+    <header className="h-14 bg-white border border-slate-200/60 px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0 relative z-20 font-sans rounded-lg">
       {/* Brand + Search grouped together on the left */}
       <div className="flex items-center gap-2 sm:gap-4 min-w-0">
         <button type="button" onClick={onMenuClick} aria-label={t('topbar.openNavigation', 'Open navigation')} className="p-2 -ml-1 rounded-lg text-slate-600 hover:bg-slate-100 lg:hidden shrink-0">

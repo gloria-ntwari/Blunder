@@ -31,6 +31,7 @@ import GuildsPage from './pages/guilds/GuildsPage.jsx';
 import SchulhausPage from './pages/schulhaus/SchulhausPage.jsx';
 import LundesligaPage from './pages/lundesliga/LundesligaPage.jsx';
 import TaxiPage from './pages/taxi/TaxiPage.jsx';
+import EventsPage from './pages/events/EventsPage.jsx';
 
 function AppInner() {
   const { initialize, isLoading, isAuthenticated, user } = useAuthStore();
@@ -81,6 +82,7 @@ function AppInner() {
           <Route path="/lost-found" element={<LostFoundPage />} />
           <Route path="/taxi" element={<TaxiPage />} />
           <Route path="/calendar" element={<CalendarPage />} />
+          <Route path="/events" element={<EventsPage />} />
           <Route path="/deadlines" element={<DeadlinesPage />} />
           <Route path="/lundesliga" element={['student', 'student_leader', 'sv_committee', 'committee', 'mentor', 'teacher', 'super_admin'].includes(user?.role) ? <LundesligaPage /> : <Navigate to="/dashboard" replace />} />
           <Route path="/profile" element={<ProfilePage />} />

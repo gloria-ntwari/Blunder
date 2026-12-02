@@ -33,7 +33,7 @@ export default function SetPasswordPage() {
 
   if (!tempToken) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#f8fafb] p-6 font-['Outfit']">
+      <div className="min-h-screen flex items-center justify-center bg-[#f8fafb] p-6 font-sans">
         <div className="bg-white rounded-lg shadow-sm p-10 max-w-sm w-full space-y-4 text-center">
           <p className="text-sm text-gray-600">Invitation session expired or missing token.</p>
           <Link to="/login" className="inline-block text-xs font-semibold text-[#1a1a2e] underline">Return to login</Link>
@@ -60,7 +60,7 @@ export default function SetPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-[#f8fafb] text-[#1a1a2e] font-['Outfit']">
+    <div className="min-h-screen flex flex-col md:flex-row bg-[#f8fafb] text-[#1a1a2e] font-sans">
       {/* ── Left Hero Panel ── */}
       <div className="relative md:w-1/2 min-h-[340px] md:min-h-screen bg-[#1a1a2e] flex flex-col justify-between p-8 md:p-14 text-white overflow-hidden">
         <div className="absolute inset-0 bg-cover bg-center opacity-60" style={{ backgroundImage: `url('/assets/image2.jpeg')` }} />

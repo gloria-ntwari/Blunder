@@ -204,7 +204,7 @@ export default function LostFoundPage() {
   const isFoundPost = (item) => (item?.post_type || 'found') === 'found';
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto pb-12 animate-fade-in font-['Outfit']">
+    <div className="space-y-6 max-w-7xl mx-auto pb-12 animate-fade-in font-sans">
 
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
@@ -503,7 +503,7 @@ export default function LostFoundPage() {
       {/* ── Report Found / I Lost Something Modal ── */}
       {showFormModal && (
         <Modal onClose={() => setShowFormModal(false)} maxWidth="max-w-md">
-          <div className="p-6 space-y-4 font-['Outfit']">
+          <div className="p-6 space-y-4 font-sans">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2.5">
 
