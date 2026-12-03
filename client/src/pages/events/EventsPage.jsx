@@ -199,7 +199,7 @@ function MarketMap({ stalls, selected, onSelect, editable }) {
       {fixedShop(speise, 'Speise', 'left-[13%] top-[34%] h-[31%] w-[12%] rounded-xl border-2 border-[#d6e0d8] bg-white/90 p-2 text-xs text-[#425e4c] sm:text-sm')}
       <div className="absolute right-[2%] top-[31%] z-[2] flex h-[24%] w-[10%] items-center justify-center rounded-lg border-2 border-slate-200 bg-white px-2 text-center text-[10px] font-semibold text-[#334155] shadow-sm sm:text-xs">WURST</div>
       <style>{`@keyframes fireGlow { 0%,100% { box-shadow: 0 0 6px 1px rgba(249,115,22,.35); } 50% { box-shadow: 0 0 18px 6px rgba(249,115,22,.55); } } .fire-glow { animation: fireGlow 2.4s ease-in-out infinite; } @media (prefers-reduced-motion: reduce) { .fire-glow { animation: none; } }`}</style>
-      <div className="fire-glow absolute left-1/2 top-1/2 z-[2] flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-dashed border-[#f97316] bg-white text-[9px] font-bold uppercase text-[#f97316] sm:h-14 sm:w-14 sm:text-[10px]">Fire</div>
+      <div className="fire-glow absolute left-1/2 top-3/7 z-[2] flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-dashed border-[#f97316] bg-white text-[9px] font-bold uppercase text-[#f97316] sm:h-14 sm:w-14 sm:text-[10px]">Fire</div>
     </div>
     </div>
     {editable && <p className="mt-3 text-xs text-[#64748b]">Map positions are fixed. Use Manage market to update shop names and details.</p>}
