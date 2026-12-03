@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS christmas_market_stalls (
   map_x NUMERIC(5,2),
   map_y NUMERIC(5,2),
   map_custom BOOLEAN NOT NULL DEFAULT FALSE,
+  map_slot SMALLINT,
   created_by UUID REFERENCES users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -39,6 +40,16 @@ CREATE TABLE IF NOT EXISTS christmas_market_stalls (
 ALTER TABLE christmas_market_stalls ADD COLUMN IF NOT EXISTS marker_icon VARCHAR(12);
 ALTER TABLE christmas_market_stalls ADD COLUMN IF NOT EXISTS marker_image_url TEXT;
 ALTER TABLE christmas_market_stalls ADD COLUMN IF NOT EXISTS map_custom BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE christmas_market_stalls ALTER COLUMN map_custom SET DEFAULT FALSE;
+UPDATE christmas_market_stalls SET map_custom=FALSE WHERE map_custom IS NULL;
+ALTER TABLE christmas_market_stalls ALTER COLUMN map_custom SET NOT NULL;
+ALTER TABLE christmas_market_stalls ADD COLUMN IF NOT EXISTS map_slot SMALLINT;
+UPDATE christmas_market_stalls SET map_slot = CASE
+  WHEN LOWER(name) LIKE 'shop 1%' OR LOWER(name) LIKE 'getränke%' THEN 1
+  WHEN LOWER(name) LIKE 'shop 20%' OR LOWER(name) LIKE 'crêpes%' OR LOWER(name) LIKE 'crepes%' THEN 20
+  ELSE NULL
+END
+WHERE map_slot IS NULL;
 
 CREATE TABLE IF NOT EXISTS christmas_market_ratings (
   stall_id UUID NOT NULL REFERENCES christmas_market_stalls(id) ON DELETE CASCADE,

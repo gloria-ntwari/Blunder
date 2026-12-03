@@ -8,7 +8,7 @@ const SETTINGS = `SELECT * FROM christmas_market_settings WHERE id = 1`;
 const DAYS = `SELECT id, TO_CHAR(event_date, 'YYYY-MM-DD') AS event_date, opens_at, closes_at, sort_order
               FROM christmas_market_days ORDER BY sort_order, event_date`;
 const STALLS = `SELECT * FROM christmas_market_stalls ORDER BY name`;
-const fields = ['name', 'category', 'hook', 'marker_icon', 'marker_image_url', 'description', 'opens_at', 'closes_at', 'prices', 'images', 'map_x', 'map_y', 'map_custom'];
+const fields = ['name', 'category', 'hook', 'marker_icon', 'marker_image_url', 'description', 'opens_at', 'closes_at', 'prices', 'images', 'map_x', 'map_y', 'map_custom', 'map_slot'];
 const parseJsonField = (value, fallback = []) => {
   if (Array.isArray(value)) return value;
   if (typeof value !== 'string' || !value) return fallback;
@@ -57,7 +57,7 @@ const ensureMarketSchema = () => {
           category VARCHAR(30) NOT NULL DEFAULT 'other' CHECK (category IN ('food','drinks','clothes','other')),
           hook VARCHAR(220) NOT NULL DEFAULT '', marker_icon VARCHAR(12), marker_image_url TEXT, description TEXT NOT NULL DEFAULT '', opens_at TIME, closes_at TIME,
           prices JSONB NOT NULL DEFAULT '[]'::jsonb, images JSONB NOT NULL DEFAULT '[]'::jsonb,
-          map_x NUMERIC(5,2), map_y NUMERIC(5,2), map_custom BOOLEAN NOT NULL DEFAULT FALSE, created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+          map_x NUMERIC(5,2), map_y NUMERIC(5,2), map_custom BOOLEAN NOT NULL DEFAULT FALSE, map_slot SMALLINT, created_by UUID REFERENCES users(id) ON DELETE SET NULL,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
         CREATE TABLE IF NOT EXISTS christmas_market_ratings (
@@ -70,6 +70,15 @@ const ensureMarketSchema = () => {
         ALTER TABLE christmas_market_stalls ADD COLUMN IF NOT EXISTS marker_icon VARCHAR(12);
         ALTER TABLE christmas_market_stalls ADD COLUMN IF NOT EXISTS marker_image_url TEXT;
         ALTER TABLE christmas_market_stalls ADD COLUMN IF NOT EXISTS map_custom BOOLEAN NOT NULL DEFAULT FALSE;
+        ALTER TABLE christmas_market_stalls ALTER COLUMN map_custom SET DEFAULT FALSE;
+        UPDATE christmas_market_stalls SET map_custom=FALSE WHERE map_custom IS NULL;
+        ALTER TABLE christmas_market_stalls ALTER COLUMN map_custom SET NOT NULL;
+        ALTER TABLE christmas_market_stalls ADD COLUMN IF NOT EXISTS map_slot SMALLINT;
+        UPDATE christmas_market_stalls SET map_slot = CASE
+          WHEN LOWER(name) LIKE 'shop 1%' OR LOWER(name) LIKE 'getränke%' THEN 1
+          WHEN LOWER(name) LIKE 'shop 20%' OR LOWER(name) LIKE 'crêpes%' OR LOWER(name) LIKE 'crepes%' THEN 20
+          ELSE NULL
+        END WHERE map_slot IS NULL;
         CREATE INDEX IF NOT EXISTS idx_christmas_market_days_date ON christmas_market_days(event_date);
         CREATE INDEX IF NOT EXISTS idx_christmas_market_stalls_category ON christmas_market_stalls(category);
         INSERT INTO christmas_market_settings (id, last_day) VALUES (1, DATE '2026-12-06') ON CONFLICT (id) DO NOTHING;
@@ -152,7 +161,7 @@ export const createStall = async (req, res, next) => {
       for (const file of uploadedImages) images.push(await uploadImage(file.buffer, 'blunder/christmas-market'));
     }
     const markerImage = req.files?.marker_image?.[0];
-    const values = fields.map((field) => field === 'images' ? images : field === 'marker_image_url' && markerImage ? null : field === 'prices' ? parseJsonField(req.body.prices) : ['opens_at', 'closes_at'].includes(field) && req.body[field] === '' ? null : req.body[field] ?? null);
+    const values = fields.map((field) => field === 'images' ? images : field === 'marker_image_url' && markerImage ? null : field === 'prices' ? parseJsonField(req.body.prices) : field === 'map_custom' ? req.body.map_custom === 'true' || req.body.map_custom === true : ['opens_at', 'closes_at', 'map_slot'].includes(field) && req.body[field] === '' ? null : req.body[field] ?? null);
     const markerIndex = fields.indexOf('marker_image_url');
     if (markerImage) values[markerIndex] = await uploadImage(markerImage.buffer, 'blunder/christmas-market/markers');
     const result = await query(`INSERT INTO christmas_market_stalls (${fields.join(',')}, created_by) VALUES (${fields.map((_, i) => `$${i + 1}`).join(',')}, $${fields.length + 1}) RETURNING *`, [...values.map((v, i) => ['prices', 'images'].includes(fields[i]) ? JSON.stringify(v) : v), req.user.id]);
@@ -172,7 +181,7 @@ export const updateStall = async (req, res, next) => {
       for (const file of uploadedImages) images.push(await uploadImage(file.buffer, 'blunder/christmas-market'));
     }
     const sets = fields.map((field, i) => `${field}=$${i + 1}`).join(', ');
-    const values = fields.map((field) => field === 'images' ? JSON.stringify(images) : field === 'prices' ? JSON.stringify(parseJsonField(req.body.prices)) : ['opens_at', 'closes_at'].includes(field) && req.body[field] === '' ? null : req.body[field] ?? null);
+    const values = fields.map((field) => field === 'images' ? JSON.stringify(images) : field === 'prices' ? JSON.stringify(parseJsonField(req.body.prices)) : field === 'map_custom' ? req.body.map_custom === 'true' || req.body.map_custom === true : ['opens_at', 'closes_at', 'map_slot'].includes(field) && req.body[field] === '' ? null : req.body[field] ?? null);
     const markerImage = req.files?.marker_image?.[0];
     const markerIndex = fields.indexOf('marker_image_url');
     if (markerImage) values[markerIndex] = await uploadImage(markerImage.buffer, 'blunder/christmas-market/markers');
