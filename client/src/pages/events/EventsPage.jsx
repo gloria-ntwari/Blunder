@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Clock3, Search, X, ChevronRight, Pencil, Plus, Trash2, Save, Timer, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../../services/api.js';
@@ -24,8 +24,99 @@ const localDateTime = (date, time) => {
 };
 const stallHours = (stall, day) => ({ opens_at: stall.opens_at || day?.opens_at, closes_at: stall.closes_at || day?.closes_at });
 const formatDay = (value) => new Date(`${dateKey(value)}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-const emptyStall = { name: '', category: 'food', hook: '', marker_image_url: '', description: '', opens_at: '', closes_at: '', prices: [], images: [], map_x: 50, map_y: 48 };
+const emptyStall = { name: '', category: 'food', hook: '', marker_image_url: '', description: '', opens_at: '', closes_at: '', prices: [], images: [], map_x: 50, map_y: 48, map_custom: false };
 const fieldClass = 'w-full rounded-lg border border-slate-200 bg-[#f8fafb] px-3.5 py-2.5 text-sm text-[#0f172a] outline-none focus:border-[#2383c9]';
+const mapLocationPicker = (selected, setSelected) => <div className="space-y-2 sm:col-span-2"><div><p className="text-xs font-semibold text-[#475569]">Location on the market map</p><p className="text-[11px] text-[#64748b]">Click the point where this shop should appear.</p></div><button type="button" aria-label="Choose the shop location on the map" onClick={(event) => { const rect = event.currentTarget.getBoundingClientRect(); setSelected({ ...selected, map_x: Math.round(((event.clientX - rect.left) / rect.width) * 100), map_y: Math.round(((event.clientY - rect.top) / rect.height) * 100), map_custom: true }); }} className="relative block h-36 w-full overflow-hidden rounded-lg border border-slate-200 bg-[#f8fafb] text-left"><span className="absolute inset-x-[25%] top-[12%] rounded-md border border-[#d6e0d8] bg-white px-2 py-1 text-center text-[10px] font-semibold text-[#425e4c]">Schloss (Castle)</span><span className="absolute bottom-[22%] left-[5%] right-[5%] border-t border-dashed border-[#a7b8aa]"/><span className="absolute bottom-[5%] left-1/2 -translate-x-1/2 text-[9px] tracking-[.2em] text-[#8d9e91]">ROAD</span>{selected.map_custom && <span className="pointer-events-none absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#f97316] shadow" style={{ left: `${selected.map_x}%`, top: `${selected.map_y}%` }}/>}</button>{selected.map_custom && <p className="text-[11px] text-[#64748b]">Selected location: {selected.map_x}%, {selected.map_y}%</p>}</div>;
+
+function starterShop(number) {
+  const base = { id: `map-shop-number-${number}`, mapShop: true, images: [], opens_at: null, closes_at: null, average_rating: 0, rating_count: 0, user_rating: null };
+  if (number === 1) return { ...base, name: 'Shop 1 · Getränke', category: 'drinks', hook: 'Warm drinks, soft drinks and cup deposit', description: 'Drinks menu from the market board.', prices: [
+    { name: 'Glühwein 0,2 l', price: '4,00 €' },
+    { name: 'Glühwein mit Amaretto oder Rum', price: '5,00 €' },
+    { name: 'Kinderpunsch 0,2 l', price: '4,00 €' },
+    { name: 'Kinderpunsch mit Amaretto oder Rum', price: '5,00 €' },
+    { name: 'Cola, Fanta, Sprite oder Wasser 0,2 l', price: '2,00 €' },
+    { name: 'Becherpfand', price: '3,00 €' },
+  ] };
+  if (number === 20) return { ...base, name: 'Shop 20 · Crêpes', category: 'food', hook: 'Sweet and savoury crêpes', description: 'Crêpes menu from the market board.', prices: [
+    { name: 'Zimt & Zucker', price: '2,00 €' },
+    { name: 'Apfelmus', price: '3,00 €' },
+    { name: 'Nutella', price: '4,00 €' },
+    { name: 'Schinken & Käse', price: '5,00 €' },
+  ] };
+  return { ...base, name: `Shop ${number}`, category: ['food', 'drinks', 'clothes', 'other'][(number - 1) % 4], hook: 'Add this shop’s menu and prices', description: 'Update this starter shop with its name, description, menu, prices, opening times and photos in Manage market.', prices: [{ name: 'Shop item', price: 'Update price' }] };
+}
+
+function SnowCanvas({ count = 70, color = '255,255,255', alpha = 1 }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let width = 0;
+    let height = 0;
+    let raf;
+    let flakes = [];
+    const makeFlake = () => ({ x: Math.random() * width, y: Math.random() * height, r: Math.random() * 2 + 0.6, speed: Math.random() * 0.65 + 0.25, drift: Math.random() * Math.PI * 2, opacity: Math.random() * 0.45 + 0.2 });
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      width = rect.width;
+      height = rect.height;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      flakes = Array.from({ length: count }, makeFlake);
+    };
+    const draw = () => {
+      ctx.clearRect(0, 0, width, height);
+      flakes.forEach((flake) => {
+        flake.drift += 0.01;
+        flake.y += flake.speed;
+        flake.x += Math.sin(flake.drift) * 0.3;
+        if (flake.y > height + 4) { flake.y = -4; flake.x = Math.random() * width; }
+        ctx.beginPath();
+        ctx.fillStyle = `rgba(${color},${flake.opacity * alpha})`;
+        ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      raf = requestAnimationFrame(draw);
+    };
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(canvas);
+    draw();
+    return () => { cancelAnimationFrame(raf); observer.disconnect(); };
+  }, [count, color, alpha]);
+  return <canvas ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />;
+}
+
+function ChristmasLights({ count = 16, height = 36 }) {
+  const palette = ['#e8b93f', '#f97316', '#94a3b8'];
+  const yAt = (t) => 3 * ((1 - t) ** 2 + t ** 2) + 30 * t * (1 - t);
+  return <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-[5]" style={{ height }}>
+    <style>{`@keyframes christmasBulbTwinkle { 0%,100% { opacity:.95; transform:scale(1); } 50% { opacity:.45; transform:scale(.85); } } @media (prefers-reduced-motion:reduce) { .christmas-bulb { animation:none !important; } }`}</style>
+    <svg className="absolute inset-0 h-full w-full" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none"><path d="M0 3 Q50 27 100 3" fill="none" stroke="rgba(255,255,255,.35)" strokeWidth="1.2" vectorEffect="non-scaling-stroke" /></svg>
+    {Array.from({ length: count }, (_, index) => { const t = (index + 0.5) / count; const color = palette[index % palette.length]; return <span key={index} className="christmas-bulb absolute block h-2.5 w-2 rounded-full" style={{ left: `${t * 100}%`, top: yAt(t), marginLeft: -4, background: color, boxShadow: `0 0 10px 3px ${color}88`, animation: `christmasBulbTwinkle ${1.8 + (index % 5) * 0.4}s ease-in-out ${(index % 7) * 0.25}s infinite` }} />; })}
+  </div>;
+}
+
+function MapEvergreens() {
+  const trees = [[2, 5, 8], [7, 12, 9], [94, 7, 8], [98, 15, 9], [2, 87, 8], [97, 91, 9]];
+  return <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 z-[1] h-full w-full opacity-35">
+    {trees.map(([x, y, size], index) => <g key={index} transform={`translate(${x} ${y})`} fill="#52735b"><path d={`M0 ${-size} L${size * 0.42} ${-size * 0.28} L${size * 0.2} ${-size * 0.28} L${size * 0.5} ${size * 0.2} L${size * 0.16} ${size * 0.2} L${size * 0.16} ${size * 0.62} L${-size * 0.16} ${size * 0.62} L${-size * 0.16} ${size * 0.2} L${-size * 0.5} ${size * 0.2} L${-size * 0.2} ${-size * 0.28} L${-size * 0.42} ${-size * 0.28} Z`} /></g>)}
+  </svg>;
+}
+
+function ChristmasTrees() {
+  return <svg aria-hidden="true" viewBox="0 0 180 120" preserveAspectRatio="xMinYMax meet" className="pointer-events-none absolute bottom-0 left-0 z-[1] h-[66px] w-[100px] opacity-40 sm:h-[92px] sm:w-[140px]">
+    <g fill="#5a76b3">
+      <path d="M37 8 18 39h11L10 63h16L0 88h31v25h12V88h31L55 63h16L52 39h11Z" />
+      <path d="m112 31-15 24h9L91 75h13L87 96h24v17h10V96h24l-17-21h13l-15-20h9l-15-24Z" />
+    </g>
+  </svg>;
+}
 
 function Countdown({ days }) {
   const [now, setNow] = useState(Date.now());
@@ -60,30 +151,58 @@ function RatingStars({ value = 0, size = 14 }) {
   </span>;
 }
 
-function MarketMap({ stalls, selected, onSelect, editable, onPosition }) {
-  const [placing, setPlacing] = useState(null);
-  const locate = (event) => {
-    if (!placing) return;
-    const bounds = event.currentTarget.getBoundingClientRect();
-    onPosition(placing, Math.round((event.clientX - bounds.left) / bounds.width * 100), Math.round((event.clientY - bounds.top) / bounds.height * 100));
-    setPlacing(null);
-  };
+function MarketMap({ stalls, selected, onSelect, editable }) {
+  const orderedStalls = [...stalls].sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { numeric: true, sensitivity: 'base' }));
+  const specialShop = (name) => orderedStalls.find((stall) => stall.name.trim().toLowerCase() === name);
+  const virtualShop = (slot, name, category, hook, description, prices) => ({ id: `map-shop-${slot}`, mapShop: true, name, category, hook, description, prices, images: [], opens_at: null, closes_at: null, average_rating: 0, rating_count: 0, user_rating: null });
+  const speise = specialShop('speise') || virtualShop('speise', 'Speise', 'food', 'Sausages and soup from the Speisen menu', 'Menu from the Speisen board.', [
+    { name: 'Bratwurst im Brötchen', price: '4,00 €' },
+    { name: 'Vegane Bratwurst im Brötchen', price: '4,00 €' },
+    { name: 'Rindsbratwurst im Brötchen', price: '4,00 €' },
+    { name: 'Lunder Erbsensuppe', price: '5,00 €' },
+    { name: 'Vegane Erbsensuppe', price: '4,00 €' },
+  ]);
+  const diningHall = specialShop('dining hall');
+  const namedShops = ['speise', 'wurst', 'technisches hilfswerk', 'dining hall'];
+  const mapPlacedStalls = orderedStalls.filter((stall) => stall.map_custom && stall.map_x != null && stall.map_y != null);
+  const shopStalls = orderedStalls.filter((stall) => !namedShops.includes(stall.name.trim().toLowerCase()) && !stall.map_custom).slice(0, 20);
+  while (shopStalls.length < 20) {
+    const number = shopStalls.length + 1;
+    shopStalls.push(starterShop(number));
+  }
+  const fixedShop = (stall, label, className) => <button key={stall.id} type="button" title={stall.name} onClick={() => onSelect(stall)} style={{ color: '#334155', backgroundColor: 'rgba(255,255,255,.94)' }} className={`absolute z-10 flex items-center justify-center rounded-md border-2 border-white font-bold shadow-sm transition hover:z-20 hover:scale-105 ${selected?.id === stall.id ? 'ring-2 ring-[#1a2b49] ring-offset-2' : ''} ${className}`}>{label}</button>;
+  const rowTiles = (items, startNumber, position) => Array.from({ length: 10 }, (_, index) => {
+    const stall = items[index];
+    const style = { ...position(index), width: '5.4%', height: '8%' };
+    if (stall) return <button key={stall.id} type="button" title={`${startNumber + index} · ${stall.name}`} onClick={() => onSelect(stall)} className={`absolute z-10 flex items-center justify-center rounded-md border-2 border-white font-bold text-white shadow-sm transition hover:z-20 hover:scale-110 ${selected?.id === stall.id ? 'ring-2 ring-[#1a2b49] ring-offset-2' : ''}`} style={{ ...style, backgroundColor: stall.marker_image_url ? '#ffffff' : colors[stall.category] || colors.other }}><span className="text-[10px] sm:text-xs">{startNumber + index}</span></button>;
+    return null;
+  });
   return <div className="overflow-hidden rounded-lg border border-slate-200/70 bg-white p-3 shadow-xs sm:p-5">
-    <div className={`relative aspect-[1.16/1] overflow-hidden rounded-lg border border-slate-200/70 bg-[#f8fafb] ${placing ? 'cursor-crosshair' : ''}`} onClick={locate}>
-      <div className="absolute inset-x-[18%] top-[7%] flex h-[9%] items-center justify-center rounded-xl border-2 border-[#d6e0d8] bg-white/90 text-xs font-bold tracking-[.15em] text-[#425e4c] sm:text-sm">SCHLOSS · CASTLE</div>
-      <div className="absolute bottom-[13%] left-[5%] right-[5%] border-t-2 border-dashed border-[#a7b8aa]" />
-      <div className="absolute bottom-[9%] left-1/2 -translate-x-1/2 rounded-full bg-[#fffefa] px-3 text-[10px] font-semibold tracking-[.2em] text-[#738879] sm:text-xs">ENTRANCE</div>
-      <div className="absolute bottom-[2%] left-1/2 -translate-x-1/2 text-[10px] tracking-[.2em] text-[#8d9e91] sm:text-xs">ROAD</div>
-      <div className="absolute left-[4%] top-[23%] flex h-[46%] w-[13%] items-center justify-center rounded-xl border-2 border-[#d6e0d8] bg-white/80 text-center text-[9px] font-semibold text-[#718476] sm:text-xs">DINING<br />HALL</div>
-      <div className="absolute right-[4%] top-[26%] flex h-[23%] w-[17%] items-center justify-center rounded-lg border-2 border-slate-200 bg-white text-center text-[10px] font-semibold text-[#64748b] sm:text-xs">WURST</div>
-      <div className="absolute left-1/2 top-1/2 flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-dashed border-[#f97316] bg-white text-[9px] font-bold uppercase text-[#f97316] sm:h-14 sm:w-14 sm:text-[10px]">Fire</div>
-      {stalls.filter((stall) => stall.map_x != null && stall.map_y != null).map((stall) => {
-        const isSelected = selected?.id === stall.id;
-        return <button key={stall.id} type="button" title={stall.name} onClick={(event) => { event.stopPropagation(); if (editable && placing) setPlacing(stall.id); else onSelect(stall); }} style={{ left: `${stall.map_x}%`, top: `${stall.map_y}%`, backgroundColor: stall.marker_image_url ? '#ffffff' : colors[stall.category] || colors.other, borderColor: isSelected ? '#1a2b49' : 'rgba(255,255,255,.8)' }} className={`absolute z-10 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center overflow-hidden rounded-md border-2 text-[10px] font-bold text-white shadow-sm transition hover:z-20 hover:scale-110 sm:h-10 sm:w-10 sm:text-xs ${isSelected ? 'ring-2 ring-[#1a2b49] ring-offset-2' : ''}`}>{stall.marker_image_url ? <img src={stall.marker_image_url} alt="" className="h-full w-full object-cover" /> : stalls.filter((item) => item.map_x != null && item.map_y != null).findIndex((item) => item.id === stall.id) + 1}</button>;
-      })}
-      {placing && <div className="absolute inset-x-3 top-3 z-20 rounded-lg bg-[#1a2b49] px-3 py-2 text-center text-xs font-semibold text-white sm:text-sm">Click the map to place the stall · <button type="button" onClick={(event) => { event.stopPropagation(); setPlacing(null); }} className="underline">Cancel</button></div>}
+    <p className="mb-2 px-1 text-[11px] text-[#64748b] md:hidden">Swipe sideways to see the full market map.</p>
+    <div className="overflow-x-auto overscroll-x-contain rounded-lg">
+    <div className="relative isolate aspect-[1.3/1] min-w-[620px] overflow-hidden rounded-lg border border-slate-200/70 bg-[#f8fafb] md:min-w-0">
+      <MapEvergreens />
+      <SnowCanvas count={36} color="126,145,132" alpha={0.38} />
+      <div className="absolute inset-x-0 top-0 z-[2] h-8">
+        <svg aria-hidden="true" className="absolute inset-0 h-full w-full" viewBox="0 0 100 32" preserveAspectRatio="none"><path d="M0 2 Q50 22 100 2" fill="none" stroke="rgba(66,94,76,.32)" strokeWidth="1" vectorEffect="non-scaling-stroke" /></svg>
+        {Array.from({ length: 12 }, (_, index) => <span key={index} className="absolute top-2 h-1.5 w-1.5 rounded-full" style={{ left: `${(index + 0.5) * (100 / 12)}%`, background: ['#e8b93f', '#f97316', '#94a3b8'][index % 3], boxShadow: `0 0 5px 1px ${['#e8b93f', '#f97316', '#94a3b8'][index % 3]}66` }} />)}
+      </div>
+      <div className="absolute inset-x-[27%] top-[7%] z-[2] flex h-[9%] items-center justify-center rounded-xl border-2 border-[#d6e0d8] bg-white/90 text-xs font-bold tracking-[.15em] text-[#425e4c] sm:text-sm">Schloss (Castle)</div>
+      <div className="absolute bottom-[22%] left-[5%] right-[5%] z-[2] border-t-2 border-dashed border-[#a7b8aa]" />
+      <div className="absolute bottom-[17%] left-1/2 -translate-x-1/2 rounded-full bg-[#fffefa] px-3 text-[10px] font-semibold tracking-[.2em] text-[#738879] sm:text-xs">ENTRANCE</div>
+      <div className="absolute bottom-[5%] left-1/2 -translate-x-1/2 text-[10px] tracking-[.2em] text-[#8d9e91] sm:text-xs">ROAD</div>
+      <div className="absolute left-[1.5%] top-[24%] z-[2] flex h-[52%] w-[10%] items-center justify-center rounded-xl border-2 border-[#d6e0d8] bg-white/80 px-1 text-center text-[8px] font-semibold text-[#718476] sm:text-[10px]">Dining Hall</div>
+      <div className="absolute left-[15%] top-[18%] z-[2] flex h-[8%] w-[12%] items-center justify-center rounded-lg border border-slate-200 bg-white px-1 text-center text-[8px] font-semibold leading-tight text-[#334155] shadow-sm sm:text-[10px]">Technisches<br/>Hilfswerk</div>
+      {rowTiles(shopStalls.slice(0, 10), 1, (index) => ({ left: `${29 + index * 6.45}%`, top: '18%' }))}
+      {rowTiles(shopStalls.slice(10, 20), 11, (index) => ({ left: `${29 + (9 - index) * 6.45}%`, top: '59%' }))}
+      {mapPlacedStalls.map((stall) => <button key={stall.id} type="button" title={stall.name} onClick={() => onSelect(stall)} className="absolute z-20 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-lg border-2 border-white text-xs font-bold text-white shadow-md transition hover:scale-110 sm:h-10 sm:w-10" style={{ left: `${stall.map_x}%`, top: `${stall.map_y}%`, backgroundColor: colors[stall.category] || colors.other }}>{String(stall.name || '?').trim().slice(0, 1).toUpperCase()}</button>)}
+      {fixedShop(speise, 'Speise', 'left-[13%] top-[34%] h-[31%] w-[12%] rounded-xl border-2 border-[#d6e0d8] bg-white/90 p-2 text-xs text-[#425e4c] sm:text-sm')}
+      <div className="absolute right-[2%] top-[31%] z-[2] flex h-[24%] w-[10%] items-center justify-center rounded-lg border-2 border-slate-200 bg-white px-2 text-center text-[10px] font-semibold text-[#334155] shadow-sm sm:text-xs">WURST</div>
+      <style>{`@keyframes fireGlow { 0%,100% { box-shadow: 0 0 6px 1px rgba(249,115,22,.35); } 50% { box-shadow: 0 0 18px 6px rgba(249,115,22,.55); } } .fire-glow { animation: fireGlow 2.4s ease-in-out infinite; } @media (prefers-reduced-motion: reduce) { .fire-glow { animation: none; } }`}</style>
+      <div className="fire-glow absolute left-1/2 top-1/2 z-[2] flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-dashed border-[#f97316] bg-white text-[9px] font-bold uppercase text-[#f97316] sm:h-14 sm:w-14 sm:text-[10px]">Fire</div>
     </div>
-    {editable && <div className="mt-3 flex flex-wrap items-center gap-2"><label className="text-xs font-medium text-[#64748b]" htmlFor="stall-placement">Move a stall</label><select id="stall-placement" value={placing || ''} onChange={(event) => setPlacing(event.target.value || null)} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-[#0f172a]"><option value="">Choose a stall…</option>{stalls.map((stall) => <option key={stall.id} value={stall.id}>{stall.name}</option>)}</select>{placing && <span className="text-xs text-[#64748b]">Click its new position on the map.</span>}</div>}
+    </div>
+    {editable && <p className="mt-3 text-xs text-[#64748b]">Map positions are fixed. Use Manage market to update shop names and details.</p>}
     <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-slate-100 pt-4 text-xs text-[#64748b] sm:text-sm">{categories.slice(1).map(({ id, label }) => <span key={id} className="inline-flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-sm" style={{ background: colors[id] }} />{label}</span>)}<span className="ml-auto">Faded stalls are currently closed</span></div>
   </div>;
 }
@@ -94,6 +213,7 @@ function StallModal({ stall, onClose, canManage = false, onEdit, onDelete, onRat
   if (!stall) return null;
   const prices = Array.isArray(stall.prices) ? stall.prices : [];
   const submitRating = async (rating) => {
+    if (stall.mapShop) return toast.error('Save this starter shop in Manage market before rating it');
     setRatingBusy(true);
     try {
       const { data } = await api.put(`/christmas-market/stalls/${stall.id}/rating`, { rating });
@@ -109,14 +229,15 @@ function isStallOpen(stall) {
   return Boolean(stall.is_open);
 }
 
-function AdminModal({ market, onClose, onSaved, onStallsChanged, initialStallId }) {
+function AdminModal({ market, onClose, onSaved, onStallsChanged, initialStallId, initialStallData }) {
   const [tab, setTab] = useState('stalls');
   const [days, setDays] = useState(market.days.map((day) => ({ ...day, event_date: dateKey(day.event_date), opens_at: timeText(day.opens_at), closes_at: timeText(day.closes_at) })));
   const [settings, setSettings] = useState({ ...market.settings, last_day: dateKey(market.settings.last_day) });
   const [stalls, setStalls] = useState(market.stalls.map((stall) => ({ ...stall, opens_at: stall.opens_at ? timeText(stall.opens_at) : '', closes_at: stall.closes_at ? timeText(stall.closes_at) : '', pricesText: (stall.prices || []).map((p) => `${p.name} = ${p.price}`).join('\n') })));
   const [selected, setSelected] = useState(() => {
     const stall = market.stalls.find((item) => item.id === initialStallId);
-    return stall ? { ...stall, pricesText: (stall.prices || []).map((p) => `${p.name} = ${p.price}`).join('\n') } : null;
+    const source = stall || initialStallData;
+    return source ? { ...source, id: stall?.id, mapShop: false, pricesText: (source.prices || []).map((p) => `${p.name} = ${p.price}`).join('\n') } : null;
   });
   const [pendingFiles, setPendingFiles] = useState([]);
   const [previewUrls, setPreviewUrls] = useState([]);
@@ -167,7 +288,7 @@ const selectedImageUrls = selected?.images || [];
     <Modal onClose={onClose} maxWidth="max-w-3xl"><div className="font-sans">
       <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4"><div><p className="text-xs font-semibold uppercase tracking-wide text-[#64748b]">Super admin</p><h2 className="text-lg font-bold text-[#0f172a]">Manage Christmas market</h2></div><button onClick={onClose} className="rounded-lg p-2 text-[#64748b] hover:bg-slate-100" aria-label="Close"><X size={18}/></button></div>
       <div className="flex gap-2 border-b border-slate-100 px-6 py-3"><button onClick={() => { setSelected(null); setPendingFiles([]); setMarkerImageFile(null); setTab('stalls'); }} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab === 'stalls' ? 'bg-[#1a2b49] text-white' : 'text-[#64748b] hover:bg-slate-50'}`}>Stalls</button><button onClick={() => { setSelected(null); setPendingFiles([]); setMarkerImageFile(null); setTab('hours'); }} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab === 'hours' ? 'bg-[#1a2b49] text-white' : 'text-[#64748b] hover:bg-slate-50'}`}>Market hours</button></div>
-      <div className="max-h-[68vh] overflow-y-auto p-6">{tab === 'hours' ? <div className="space-y-5"><div className="grid gap-3 sm:grid-cols-2"><label className="space-y-1 text-xs font-semibold text-[#475569]">Page title<input className={fieldClass} value={settings.title} onChange={(e) => setSettings({ ...settings, title: e.target.value })} /></label><label className="space-y-1 text-xs font-semibold text-[#475569]">Location<input className={fieldClass} value={settings.location} onChange={(e) => setSettings({ ...settings, location: e.target.value })} /></label></div><label className="block space-y-1 text-xs font-semibold text-[#475569]">Short description<textarea rows="2" className={fieldClass} value={settings.description} onChange={(e) => setSettings({ ...settings, description: e.target.value })} /></label><div className="space-y-3"><div className="flex items-center justify-between"><h3 className="font-semibold text-[#0f172a]">Opening schedule</h3><button onClick={() => setDays([...days, { event_date: '', opens_at: '11:00', closes_at: '18:00' }])} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-[#1a2b49] hover:bg-slate-50">Add day</button></div>{days.map((day, i) => <div className="grid items-end gap-2 rounded-lg bg-[#f8fafb] p-3 sm:grid-cols-[1.3fr_1fr_1fr_auto]" key={i}><label className="space-y-1 text-[11px] font-semibold text-[#64748b]">Date<input type="date" className={fieldClass} value={day.event_date} onChange={(e) => setDays(days.map((d, n) => n === i ? { ...d, event_date: e.target.value } : d))} /></label><label className="space-y-1 text-[11px] font-semibold text-[#64748b]">Opens<input type="time" className={fieldClass} value={day.opens_at} onChange={(e) => setDays(days.map((d, n) => n === i ? { ...d, opens_at: e.target.value } : d))} /></label><label className="space-y-1 text-[11px] font-semibold text-[#64748b]">Closes<input type="time" className={fieldClass} value={day.closes_at} onChange={(e) => setDays(days.map((d, n) => n === i ? { ...d, closes_at: e.target.value } : d))} /></label><button onClick={() => setDays(days.filter((_, n) => n !== i))} className="mb-1 rounded-lg p-2 text-red-500 hover:bg-red-50" aria-label="Remove day"><Trash2 size={17}/></button></div>)}</div><button disabled={busy} onClick={saveMarket} className={sharedAction}><Save size={15}/>Save market hours</button></div> : selected ? <div className="space-y-4"><button onClick={() => { setSelected(null); setPendingFiles([]); setMarkerImageFile(null); }} className="text-sm font-medium text-[#2383c9]">← Back to stalls</button><h3 className="text-base font-bold text-[#0f172a]">{selected.id ? 'Edit stall' : 'Add stall'}</h3><div className="grid gap-3 sm:grid-cols-2"><label className="space-y-1 text-xs font-semibold text-[#475569]">Name<input className={fieldClass} value={selected.name} onChange={(e) => setSelected({ ...selected, name: e.target.value })} /></label><label className="space-y-1 text-xs font-semibold text-[#475569]">Optional shop marker image <span className="font-normal text-[#64748b]">(replaces the numbered color box)</span><div className="mt-2 flex items-center gap-3">{(markerImagePreview || selected.marker_image_url) && <><img src={markerImagePreview || selected.marker_image_url} alt="Shop marker preview" className="h-12 w-12 rounded-lg border border-slate-200 object-cover"/><button type="button" onClick={() => { setSelected({ ...selected, marker_image_url: "" }); setMarkerImageFile(null); }} className="rounded-lg p-2 text-red-500 hover:bg-red-50">Remove</button></>}<input type="file" accept="image/*" onChange={(e) => setMarkerImageFile(e.target.files?.[0] || null)} className="block w-full text-xs text-[#64748b] file:mr-3 file:rounded-lg file:border-0 file:bg-[#e4f2fe] file:px-3 file:py-2 file:font-semibold file:text-[#2383c9]"/></div></label><label className="space-y-1 text-xs font-semibold text-[#475569]">Category<select className={fieldClass} value={selected.category} onChange={(e) => setSelected({ ...selected, category: e.target.value })}>{categories.slice(1).map((c) => <option value={c.id} key={c.id}>{c.label}</option>)}</select></label><label className="space-y-1 text-xs font-semibold text-[#475569]">Opens (blank follows market hours)<input type="time" className={fieldClass} value={selected.opens_at || ''} onChange={(e) => setSelected({ ...selected, opens_at: e.target.value })} /></label><label className="space-y-1 text-xs font-semibold text-[#475569]">Closes (blank follows market hours)<input type="time" className={fieldClass} value={selected.closes_at || ''} onChange={(e) => setSelected({ ...selected, closes_at: e.target.value })} /></label></div><label className="block space-y-1 text-xs font-semibold text-[#475569]">Short hook<input className={fieldClass} value={selected.hook} onChange={(e) => setSelected({ ...selected, hook: e.target.value })} /></label><label className="block space-y-1 text-xs font-semibold text-[#475569]">What can visitors find here?<textarea rows="3" className={fieldClass} value={selected.description} onChange={(e) => setSelected({ ...selected, description: e.target.value })} /></label><label className="block space-y-1 text-xs font-semibold text-[#475569]">Menu and prices, one per line · e.g. Waffle = 3.00<textarea rows="3" className={fieldClass} value={selected.pricesText ?? ''} onChange={(e) => setSelected({ ...selected, pricesText: e.target.value })} /></label><div><p className="text-xs font-semibold text-[#475569]">Stall and menu photos <span className="font-normal text-[#64748b]">(up to 5)</span></p><div className="mt-2 flex flex-wrap gap-2">{selectedImageUrls.map((url, index) => <div className="relative" key={`${url}-${index}`}><img src={url} alt={`Stall photo ${index + 1}`} className="h-20 w-20 rounded-lg border border-slate-200 object-cover"/><button type="button" onClick={() => removeImage(index)} className="absolute -right-1.5 -top-1.5 rounded-full bg-[#1a2b49] px-1.5 py-0.5 text-xs text-white" aria-label="Remove photo">×</button></div>)}{pendingFiles.map((file, index) => <div className="relative" key={`${file.name}-${index}`}><img src={previewUrls[index]} alt={file.name} className="h-20 w-20 rounded-lg border border-slate-200 object-cover"/><button type="button" onClick={() => setPendingFiles(pendingFiles.filter((_, i) => i !== index))} className="absolute -right-1.5 -top-1.5 rounded-full bg-[#1a2b49] px-1.5 py-0.5 text-xs text-white" aria-label="Remove photo">×</button></div>)}{selectedImageUrls.length + pendingFiles.length < 5 && <label className="flex h-20 w-20 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-[#f8fafb] text-xs text-[#64748b] hover:border-[#2383c9]"><Plus size={18}/>Add photo<input type="file" accept="image/*" multiple className="hidden" onChange={(event) => { const files = Array.from(event.target.files || []); const available = 5 - selectedImageUrls.length - pendingFiles.length; setPendingFiles([...pendingFiles, ...files.slice(0, available)]); event.target.value = ''; }} /></label>}</div></div><button disabled={busy} onClick={saveStall} className={sharedAction}><Save size={15}/>Save stall</button></div> : <><div className="flex items-center justify-between gap-3"><p className="text-sm text-[#64748b]">Manage the stalls and their map positions.</p><button onClick={() => { setSelected({ ...emptyStall }); setPendingFiles([]); setMarkerImageFile(null); }} className={sharedAction}><Plus size={15}/>Add stall</button></div><div className="mt-4 space-y-2">{stalls.map((stall) => <div key={stall.id} className="flex items-center gap-3 rounded-lg border border-slate-200 p-3"><span className="h-3 w-3 rounded-sm" style={{ background: colors[stall.category] }}/><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-[#0f172a]">{stall.name}</p><p className="truncate text-xs text-[#64748b]">{stall.category} · {stall.hook}</p></div><button onClick={() => { setMarkerImageFile(null); setSelected({ ...stall, pricesText: (stall.prices || []).map((p) => `${p.name} = ${p.price}`).join('\n') }); setPendingFiles([]); }} className="rounded-lg p-2 text-[#64748b] hover:bg-slate-100" aria-label={`Edit ${stall.name}`}><Pencil size={16}/></button><button onClick={() => setConfirmDelete(stall)} className="rounded-lg p-2 text-red-500 hover:bg-red-50" aria-label={`Delete ${stall.name}`}><Trash2 size={16}/></button></div>)}</div><p className="mt-4 rounded-lg bg-[#f8fafb] p-3 text-xs text-[#64748b]">To move a stall, select its number on the map and click the new position.</p></>}</div>
+      <div className="max-h-[68vh] overflow-y-auto p-6">{tab === 'hours' ? <div className="space-y-5"><div className="grid gap-3 sm:grid-cols-2"><label className="space-y-1 text-xs font-semibold text-[#475569]">Page title<input className={fieldClass} value={settings.title} onChange={(e) => setSettings({ ...settings, title: e.target.value })} /></label><label className="space-y-1 text-xs font-semibold text-[#475569]">Location<input className={fieldClass} value={settings.location} onChange={(e) => setSettings({ ...settings, location: e.target.value })} /></label></div><label className="block space-y-1 text-xs font-semibold text-[#475569]">Short description<textarea rows="2" className={fieldClass} value={settings.description} onChange={(e) => setSettings({ ...settings, description: e.target.value })} /></label><div className="space-y-3"><div className="flex items-center justify-between"><h3 className="font-semibold text-[#0f172a]">Opening schedule</h3><button onClick={() => setDays([...days, { event_date: '', opens_at: '11:00', closes_at: '18:00' }])} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-[#1a2b49] hover:bg-slate-50">Add day</button></div>{days.map((day, i) => <div className="grid items-end gap-2 rounded-lg bg-[#f8fafb] p-3 sm:grid-cols-[1.3fr_1fr_1fr_auto]" key={i}><label className="space-y-1 text-[11px] font-semibold text-[#64748b]">Date<input type="date" className={fieldClass} value={day.event_date} onChange={(e) => setDays(days.map((d, n) => n === i ? { ...d, event_date: e.target.value } : d))} /></label><label className="space-y-1 text-[11px] font-semibold text-[#64748b]">Opens<input type="time" className={fieldClass} value={day.opens_at} onChange={(e) => setDays(days.map((d, n) => n === i ? { ...d, opens_at: e.target.value } : d))} /></label><label className="space-y-1 text-[11px] font-semibold text-[#64748b]">Closes<input type="time" className={fieldClass} value={day.closes_at} onChange={(e) => setDays(days.map((d, n) => n === i ? { ...d, closes_at: e.target.value } : d))} /></label><button onClick={() => setDays(days.filter((_, n) => n !== i))} className="mb-1 rounded-lg p-2 text-red-500 hover:bg-red-50" aria-label="Remove day"><Trash2 size={17}/></button></div>)}</div><button disabled={busy} onClick={saveMarket} className={sharedAction}><Save size={15}/>Save market hours</button></div> : selected ? <div className="space-y-4"><button onClick={() => { setSelected(null); setPendingFiles([]); setMarkerImageFile(null); }} className="text-sm font-medium text-[#2383c9]">← Back to stalls</button><h3 className="text-base font-bold text-[#0f172a]">{selected.id ? 'Edit stall' : 'Add stall'}</h3><div className="grid gap-3 sm:grid-cols-2"><label className="space-y-1 text-xs font-semibold text-[#475569]">Name<input className={fieldClass} value={selected.name} onChange={(e) => setSelected({ ...selected, name: e.target.value })} /></label><label className="space-y-1 text-xs font-semibold text-[#475569]">Optional shop marker image <span className="font-normal text-[#64748b]">(replaces the numbered color box)</span><div className="mt-2 flex items-center gap-3">{(markerImagePreview || selected.marker_image_url) && <><img src={markerImagePreview || selected.marker_image_url} alt="Shop marker preview" className="h-12 w-12 rounded-lg border border-slate-200 object-cover"/><button type="button" onClick={() => { setSelected({ ...selected, marker_image_url: "" }); setMarkerImageFile(null); }} className="rounded-lg p-2 text-red-500 hover:bg-red-50">Remove</button></>}<input type="file" accept="image/*" onChange={(e) => setMarkerImageFile(e.target.files?.[0] || null)} className="block w-full text-xs text-[#64748b] file:mr-3 file:rounded-lg file:border-0 file:bg-[#e4f2fe] file:px-3 file:py-2 file:font-semibold file:text-[#2383c9]"/></div></label><label className="space-y-1 text-xs font-semibold text-[#475569]">Category<select className={fieldClass} value={selected.category} onChange={(e) => setSelected({ ...selected, category: e.target.value })}>{categories.slice(1).map((c) => <option value={c.id} key={c.id}>{c.label}</option>)}</select></label>{mapLocationPicker(selected, setSelected)}<label className="space-y-1 text-xs font-semibold text-[#475569]">Opens (blank follows market hours)<input type="time" className={fieldClass} value={selected.opens_at || ''} onChange={(e) => setSelected({ ...selected, opens_at: e.target.value })} /></label><label className="space-y-1 text-xs font-semibold text-[#475569]">Closes (blank follows market hours)<input type="time" className={fieldClass} value={selected.closes_at || ''} onChange={(e) => setSelected({ ...selected, closes_at: e.target.value })} /></label></div><label className="block space-y-1 text-xs font-semibold text-[#475569]">Short hook<input className={fieldClass} value={selected.hook} onChange={(e) => setSelected({ ...selected, hook: e.target.value })} /></label><label className="block space-y-1 text-xs font-semibold text-[#475569]">What can visitors find here?<textarea rows="3" className={fieldClass} value={selected.description} onChange={(e) => setSelected({ ...selected, description: e.target.value })} /></label><label className="block space-y-1 text-xs font-semibold text-[#475569]">Menu and prices, one per line · e.g. Waffle = 3.00<textarea rows="3" className={fieldClass} value={selected.pricesText ?? ''} onChange={(e) => setSelected({ ...selected, pricesText: e.target.value })} /></label><div><p className="text-xs font-semibold text-[#475569]">Stall and menu photos <span className="font-normal text-[#64748b]">(up to 5)</span></p><div className="mt-2 flex flex-wrap gap-2">{selectedImageUrls.map((url, index) => <div className="relative" key={`${url}-${index}`}><img src={url} alt={`Stall photo ${index + 1}`} className="h-20 w-20 rounded-lg border border-slate-200 object-cover"/><button type="button" onClick={() => removeImage(index)} className="absolute -right-1.5 -top-1.5 rounded-full bg-[#1a2b49] px-1.5 py-0.5 text-xs text-white" aria-label="Remove photo">×</button></div>)}{pendingFiles.map((file, index) => <div className="relative" key={`${file.name}-${index}`}><img src={previewUrls[index]} alt={file.name} className="h-20 w-20 rounded-lg border border-slate-200 object-cover"/><button type="button" onClick={() => setPendingFiles(pendingFiles.filter((_, i) => i !== index))} className="absolute -right-1.5 -top-1.5 rounded-full bg-[#1a2b49] px-1.5 py-0.5 text-xs text-white" aria-label="Remove photo">×</button></div>)}{selectedImageUrls.length + pendingFiles.length < 5 && <label className="flex h-20 w-20 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-[#f8fafb] text-xs text-[#64748b] hover:border-[#2383c9]"><Plus size={18}/>Add photo<input type="file" accept="image/*" multiple className="hidden" onChange={(event) => { const files = Array.from(event.target.files || []); const available = 5 - selectedImageUrls.length - pendingFiles.length; setPendingFiles([...pendingFiles, ...files.slice(0, available)]); event.target.value = ''; }} /></label>}</div></div><button disabled={busy} onClick={saveStall} className={sharedAction}><Save size={15}/>Save stall</button></div> : <><div className="flex items-center justify-between gap-3"><p className="text-sm text-[#64748b]">Manage the stalls and their map positions.</p><button onClick={() => { setSelected({ ...emptyStall }); setPendingFiles([]); setMarkerImageFile(null); }} className={sharedAction}><Plus size={15}/>Add stall</button></div><div className="mt-4 space-y-2">{stalls.map((stall) => <div key={stall.id} className="flex items-center gap-3 rounded-lg border border-slate-200 p-3"><span className="h-3 w-3 rounded-sm" style={{ background: colors[stall.category] }}/><div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-[#0f172a]">{stall.name}</p><p className="truncate text-xs text-[#64748b]">{stall.category} · {stall.hook}</p></div><button onClick={() => { setMarkerImageFile(null); setSelected({ ...stall, pricesText: (stall.prices || []).map((p) => `${p.name} = ${p.price}`).join('\n') }); setPendingFiles([]); }} className="rounded-lg p-2 text-[#64748b] hover:bg-slate-100" aria-label={`Edit ${stall.name}`}><Pencil size={16}/></button><button onClick={() => setConfirmDelete(stall)} className="rounded-lg p-2 text-red-500 hover:bg-red-50" aria-label={`Delete ${stall.name}`}><Trash2 size={16}/></button></div>)}</div><p className="mt-4 rounded-lg bg-[#f8fafb] p-3 text-xs text-[#64748b]">To move a stall, select its number on the map and click the new position.</p></>}</div>
     </div></Modal>
     <ConfirmModal open={Boolean(confirmDelete)} title="Delete stall?" message={`This will permanently remove ${confirmDelete?.name || 'this stall'} from the market.`} onCancel={() => setConfirmDelete(null)} onConfirm={deleteStall}/>
   </>;
@@ -183,6 +304,7 @@ export default function EventsPage() {
   const [selected, setSelected] = useState(null);
   const [adminOpen, setAdminOpen] = useState(false);
   const [editingStallId, setEditingStallId] = useState(null);
+  const [editingStallData, setEditingStallData] = useState(null);
   const [confirmStallDelete, setConfirmStallDelete] = useState(null);
   const [openNow, setOpenNow] = useState(false);
   const [now, setNow] = useState(Date.now());
@@ -201,19 +323,35 @@ export default function EventsPage() {
       toast.success('Stall deleted');
     } catch (error) { toast.error(error.response?.data?.message || 'Could not delete stall'); }
   };
-  const stalls = useMemo(() => market?.stalls.filter((stall) => {
-    if (filter !== 'all' && normalizedCategory(stall.category) !== filter) return false;
-    if (openNow && (!activeDay || now < localDateTime(activeDay.event_date, stall.opens_at || activeDay.opens_at) || now >= localDateTime(activeDay.event_date, stall.closes_at || activeDay.closes_at))) return false;
-    const search = query.trim().toLowerCase();
-    return !search || `${stall.name} ${stall.hook} ${stall.description} ${stall.category}`.toLowerCase().includes(search);
-  }) || [], [market, filter, openNow, activeDay, now, query]);
+  const stalls = useMemo(() => {
+    const specialNames = ['speise', 'wurst', 'technisches hilfswerk', 'dining hall'];
+    const allShops = [...(market?.stalls || [])]
+      .filter((stall) => !specialNames.includes(stall.name.trim().toLowerCase()))
+      .sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { numeric: true, sensitivity: 'base' }))
+      .slice(0, 20);
+    while (allShops.length < 20) {
+      const number = allShops.length + 1;
+      allShops.push(starterShop(number));
+    }
+    return allShops
+      .filter((stall) => {
+        if (filter !== 'all' && normalizedCategory(stall.category) !== filter) return false;
+        if (openNow && (!activeDay || now < localDateTime(activeDay.event_date, stall.opens_at || activeDay.opens_at) || now >= localDateTime(activeDay.event_date, stall.closes_at || activeDay.closes_at))) return false;
+        const search = query.trim().toLowerCase();
+        return !search || `${stall.name} ${stall.hook} ${stall.description} ${stall.category}`.toLowerCase().includes(search);
+      })
+      .sort((a, b) => Number(b.average_rating || 0) - Number(a.average_rating || 0) || Number(b.rating_count || 0) - Number(a.rating_count || 0) || String(a.name).localeCompare(String(b.name)));
+  }, [market, filter, openNow, activeDay, now, query]);
   if (loading) return <div className="mx-auto max-w-6xl animate-pulse space-y-5"><div className="h-44 rounded-[1.7rem] bg-slate-200" /><div className="h-80 rounded-[1.7rem] bg-slate-200" /></div>;
   if (!market) return <div className="mx-auto max-w-3xl rounded-2xl bg-white p-8 text-center text-[#708075]">The market information is not available right now. Please try again later.</div>;
   const nextDay = market.days.filter((day) => localDateTime(day.event_date, day.opens_at) > now).sort((a, b) => localDateTime(a.event_date, a.opens_at) - localDateTime(b.event_date, b.opens_at))[0];
   const currentLabel = activeDay ? 'Market is open' : nextDay ? 'Next opening' : 'Market schedule';
   return <div className="mx-auto max-w-7xl space-y-6 pb-12 font-sans animate-fade-in">
     <div className="flex items-center gap-2 text-xs font-medium text-[#64748b]"><span>Events</span><ChevronRight size={14} /><span>Weihnachtsmarkt</span></div>
-    <section className="relative mb-5 overflow-hidden rounded-lg bg-[#1a2b49] px-5 py-6 text-white shadow-xs sm:px-7">
+    <section className="relative mb-5 overflow-hidden rounded-lg bg-[#1a2b49] px-5 pb-6 pt-10 text-white shadow-xs sm:px-7">
+      <ChristmasTrees />
+      <SnowCanvas />
+      <ChristmasLights />
       <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-36 h-80 w-80 rounded-full border border-white/10" />
       <div aria-hidden="true" className="pointer-events-none absolute -right-2 -top-20 h-64 w-64 rounded-full border border-white/10" />
       <div aria-hidden="true" className="pointer-events-none absolute right-12 -top-8 h-44 w-44 rounded-full border border-white/10" />
@@ -222,10 +360,10 @@ export default function EventsPage() {
         <div className="mt-5 grid gap-3 sm:grid-cols-2"><div className="rounded-lg border border-white/20 bg-white/10 p-4"><p className="text-xs font-medium text-blue-100">{currentLabel}</p>{activeDay ? <><p className="mt-1 text-lg font-semibold">Today, until {timeText(activeDay.closes_at)}</p><p className="mt-1 text-sm text-blue-100">{timeText(activeDay.opens_at)} – {timeText(activeDay.closes_at)}</p></> : nextDay ? <><p className="mt-1 text-lg font-semibold">{formatDay(nextDay.event_date)}</p><p className="mt-1 text-sm text-blue-100">{timeText(nextDay.opens_at)} – {timeText(nextDay.closes_at)}</p></> : <><p className="mt-1 text-lg font-semibold">Dates and hours</p><p className="mt-1 text-sm text-blue-100">This year’s opening days and times are listed on the schedule beside this card.</p></>}</div><div className="rounded-lg border border-white/20 bg-white/10 p-4"><p className="text-xs font-medium text-blue-100">Market schedule</p><div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">{market.days.map((day) => <span key={day.id} className="text-sm"><b>{new Date(`${dateKey(day.event_date)}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short' })}</b> · {timeText(day.opens_at)}–{timeText(day.closes_at)}</span>)}</div></div></div>
       </div>
     </section>
-    <div className="grid items-start gap-6 lg:grid-cols-[1.25fr_.75fr]"><section className="min-w-0"><div className="mb-3 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold text-[#0f172a]">Find your way around</h2><p className="text-sm text-[#64748b]">Tap a stall for the menu, details and opening times.</p></div><span className="rounded-full bg-[#e4f2fe] px-3 py-1.5 text-xs font-medium text-[#2383c9]">{market.stalls.length} stalls</span></div><MarketMap stalls={market.stalls} selected={selected} onSelect={(stall) => { const hours = stallHours(stall, activeDay); const isOpen = activeDay && now >= localDateTime(activeDay.event_date, hours.opens_at) && now < localDateTime(activeDay.event_date, hours.closes_at); setSelected({ ...stall, market_opens_at: hours.opens_at, market_closes_at: hours.closes_at, is_open: Boolean(isOpen) }); }} editable={isAdmin} onPosition={async (id, x, y) => { try { const stall = market.stalls.find((item) => item.id === id); const { data } = await api.put(`/christmas-market/stalls/${id}`, { ...stall, map_x: x, map_y: y }); setMarket((old) => ({ ...old, stalls: old.stalls.map((item) => item.id === id ? data : item) })); toast.success(`${stall.name} moved on the map`); } catch (e) { toast.error(e.response?.data?.message || 'Could not update stall position'); } }} /></section>
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(300px,.8fr)] xl:gap-6"><section className="min-w-0"><div className="mb-3 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold text-[#0f172a]">Find your way around</h2><p className="text-sm text-[#64748b]">Tap a shop for its menu, details and opening times.</p></div><span className="rounded-full bg-[#e4f2fe] px-3 py-1.5 text-xs font-medium text-[#2383c9]">{market.stalls.length} shops</span></div><MarketMap stalls={market.stalls} selected={selected} onSelect={(stall) => { const hours = stallHours(stall, activeDay); const isOpen = activeDay && now >= localDateTime(activeDay.event_date, hours.opens_at) && now < localDateTime(activeDay.event_date, hours.closes_at); setSelected({ ...stall, market_opens_at: hours.opens_at, market_closes_at: hours.closes_at, is_open: Boolean(isOpen) }); }} editable={isAdmin} /></section>
       <section className="min-w-0"><div className="mb-3 flex items-end justify-between gap-2"><div><h2 className="text-lg font-bold text-[#0f172a]">All stalls</h2><p className="text-sm text-[#64748b]">Compare menus and find your favourites.</p></div><span className="text-xs text-[#64748b]">{stalls.length} shown</span></div><div className="mb-3 flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5"><Search size={16} className="shrink-0 text-slate-400"/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search stalls or food" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400"/><button onClick={() => setOpenNow((value) => !value)} className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${openNow ? 'bg-[#1a2b49] text-white' : 'bg-[#f8fafb] text-[#64748b]'}`}>{openNow ? 'Open now · On' : 'Open now'}</button></div><div className="mb-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">{categories.map(({ id, label }) => <button key={id} onClick={() => setFilter(id)} className={`shrink-0 rounded-lg px-3 py-2 text-xs font-semibold transition ${filter === id ? 'bg-[#1a2b49] text-white' : 'border border-slate-200 bg-white text-[#64748b] hover:bg-slate-50'}`}>{label}</button>)}</div><div className="space-y-2">{stalls.length ? stalls.map((stall) => { const hours = stallHours(stall, activeDay); const isOpen = activeDay && now >= localDateTime(activeDay.event_date, hours.opens_at) && now < localDateTime(activeDay.event_date, hours.closes_at); return <button key={stall.id} onClick={() => setSelected({ ...stall, market_opens_at: hours.opens_at, market_closes_at: hours.closes_at, is_open: Boolean(isOpen) })} className="group flex w-full items-center gap-3 rounded-lg border border-slate-200 bg-white p-3 text-left transition hover:border-[#2383c9]/40 hover:shadow-sm"><span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-xs font-bold ${stall.marker_image_url ? 'bg-white text-[#1a2b49]' : 'text-[#1a2b49]'}`} style={!stall.marker_image_url ? { backgroundColor: `${colors[normalizedCategory(stall.category)]}12` } : undefined}>{stall.marker_image_url ? <img src={stall.marker_image_url} alt="" className="h-full w-full rounded-lg object-cover" /> : String(stall.name || "?").trim().slice(0,1).toUpperCase()}</span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-[#0f172a]">{stall.name}</span><span className="mt-0.5 block truncate text-sm text-[#64748b]">{stall.hook}</span><span className="mt-1 inline-flex items-center gap-1 text-[11px] text-[#64748b]"><Clock3 size={11}/>{timeText(stall.opens_at || activeDay?.opens_at)}–{timeText(stall.closes_at || activeDay?.closes_at)}{stall.images?.length > 0 && <span className="ml-2">· Menu photos</span>}</span></span><span className="flex shrink-0 flex-col items-end gap-1"><span className="inline-flex items-center gap-1"><RatingStars value={stall.average_rating} size={12}/><span className="text-[10px] font-medium text-[#64748b]">{stall.rating_count ? Number(stall.average_rating).toFixed(1) : '—'}</span></span><span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${isOpen ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>{isOpen ? 'Open' : 'Closed'}</span></span></button>; }) : <div className="rounded-lg border border-slate-200 bg-white px-4 py-9 text-center text-sm text-[#64748b]">No stalls match this filter.</div>}</div></section></div>
-    {selected && <StallModal stall={selected} canManage={isAdmin} onClose={() => setSelected(null)} onRated={(id, summary) => { setMarket((old) => ({ ...old, stalls: old.stalls.map((item) => item.id === id ? { ...item, ...summary } : item) })); setSelected((old) => old?.id === id ? { ...old, ...summary } : old); }} onEdit={() => { setEditingStallId(selected.id); setSelected(null); setAdminOpen(true); }} onDelete={() => setConfirmStallDelete(selected)} />}
-    {adminOpen && isAdmin && <AdminModal market={market} initialStallId={editingStallId} onClose={() => { setAdminOpen(false); setEditingStallId(null); }} onStallsChanged={(change) => setMarket((old) => ({ ...old, stalls: change.type === 'delete' ? old.stalls.filter((stall) => stall.id !== change.id) : old.stalls.some((stall) => stall.id === change.stall.id) ? old.stalls.map((stall) => stall.id === change.stall.id ? change.stall : stall) : [...old.stalls, change.stall] }))} onSaved={(data) => { setMarket(data); setAdminOpen(false); setEditingStallId(null); }} />}
+    {selected && <StallModal stall={selected} canManage={isAdmin} onClose={() => setSelected(null)} onRated={(id, summary) => { setMarket((old) => ({ ...old, stalls: old.stalls.map((item) => item.id === id ? { ...item, ...summary } : item) })); setSelected((old) => old?.id === id ? { ...old, ...summary } : old); }} onEdit={() => { setEditingStallId(selected.mapShop ? null : selected.id); setEditingStallData(selected.mapShop ? selected : null); setSelected(null); setAdminOpen(true); }} onDelete={() => setConfirmStallDelete(selected)} />}
+    {adminOpen && isAdmin && <AdminModal market={market} initialStallId={editingStallId} initialStallData={editingStallData} onClose={() => { setAdminOpen(false); setEditingStallId(null); setEditingStallData(null); }} onStallsChanged={(change) => setMarket((old) => ({ ...old, stalls: change.type === 'delete' ? old.stalls.filter((stall) => stall.id !== change.id) : old.stalls.some((stall) => stall.id === change.stall.id) ? old.stalls.map((stall) => stall.id === change.stall.id ? change.stall : stall) : [...old.stalls, change.stall] }))} onSaved={(data) => { setMarket(data); setAdminOpen(false); setEditingStallId(null); setEditingStallData(null); }} />}
     <ConfirmModal open={Boolean(confirmStallDelete)} title="Delete stall?" message={`Delete ${confirmStallDelete?.name || 'this stall'} from the market?`} onCancel={() => setConfirmStallDelete(null)} onConfirm={deleteSelectedStall}/>
   </div>;
 }

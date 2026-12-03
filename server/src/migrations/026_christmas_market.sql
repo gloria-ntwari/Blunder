@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS christmas_market_stalls (
   images JSONB NOT NULL DEFAULT '[]'::jsonb,
   map_x NUMERIC(5,2),
   map_y NUMERIC(5,2),
+  map_custom BOOLEAN NOT NULL DEFAULT FALSE,
   created_by UUID REFERENCES users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -37,6 +38,7 @@ CREATE TABLE IF NOT EXISTS christmas_market_stalls (
 
 ALTER TABLE christmas_market_stalls ADD COLUMN IF NOT EXISTS marker_icon VARCHAR(12);
 ALTER TABLE christmas_market_stalls ADD COLUMN IF NOT EXISTS marker_image_url TEXT;
+ALTER TABLE christmas_market_stalls ADD COLUMN IF NOT EXISTS map_custom BOOLEAN NOT NULL DEFAULT FALSE;
 
 CREATE TABLE IF NOT EXISTS christmas_market_ratings (
   stall_id UUID NOT NULL REFERENCES christmas_market_stalls(id) ON DELETE CASCADE,

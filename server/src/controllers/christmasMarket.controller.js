@@ -8,7 +8,7 @@ const SETTINGS = `SELECT * FROM christmas_market_settings WHERE id = 1`;
 const DAYS = `SELECT id, TO_CHAR(event_date, 'YYYY-MM-DD') AS event_date, opens_at, closes_at, sort_order
               FROM christmas_market_days ORDER BY sort_order, event_date`;
 const STALLS = `SELECT * FROM christmas_market_stalls ORDER BY name`;
-const fields = ['name', 'category', 'hook', 'marker_icon', 'marker_image_url', 'description', 'opens_at', 'closes_at', 'prices', 'images', 'map_x', 'map_y'];
+const fields = ['name', 'category', 'hook', 'marker_icon', 'marker_image_url', 'description', 'opens_at', 'closes_at', 'prices', 'images', 'map_x', 'map_y', 'map_custom'];
 const parseJsonField = (value, fallback = []) => {
   if (Array.isArray(value)) return value;
   if (typeof value !== 'string' || !value) return fallback;
@@ -57,7 +57,7 @@ const ensureMarketSchema = () => {
           category VARCHAR(30) NOT NULL DEFAULT 'other' CHECK (category IN ('food','drinks','clothes','other')),
           hook VARCHAR(220) NOT NULL DEFAULT '', marker_icon VARCHAR(12), marker_image_url TEXT, description TEXT NOT NULL DEFAULT '', opens_at TIME, closes_at TIME,
           prices JSONB NOT NULL DEFAULT '[]'::jsonb, images JSONB NOT NULL DEFAULT '[]'::jsonb,
-          map_x NUMERIC(5,2), map_y NUMERIC(5,2), created_by UUID REFERENCES users(id) ON DELETE SET NULL,
+          map_x NUMERIC(5,2), map_y NUMERIC(5,2), map_custom BOOLEAN NOT NULL DEFAULT FALSE, created_by UUID REFERENCES users(id) ON DELETE SET NULL,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
         CREATE TABLE IF NOT EXISTS christmas_market_ratings (
@@ -69,6 +69,7 @@ const ensureMarketSchema = () => {
         );
         ALTER TABLE christmas_market_stalls ADD COLUMN IF NOT EXISTS marker_icon VARCHAR(12);
         ALTER TABLE christmas_market_stalls ADD COLUMN IF NOT EXISTS marker_image_url TEXT;
+        ALTER TABLE christmas_market_stalls ADD COLUMN IF NOT EXISTS map_custom BOOLEAN NOT NULL DEFAULT FALSE;
         CREATE INDEX IF NOT EXISTS idx_christmas_market_days_date ON christmas_market_days(event_date);
         CREATE INDEX IF NOT EXISTS idx_christmas_market_stalls_category ON christmas_market_stalls(category);
         INSERT INTO christmas_market_settings (id, last_day) VALUES (1, DATE '2026-12-06') ON CONFLICT (id) DO NOTHING;
