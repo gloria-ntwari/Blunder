@@ -367,7 +367,7 @@ export default function EventsPage() {
   if (!market) return <div className="mx-auto max-w-3xl rounded-2xl bg-white p-8 text-center text-[#708075]">The market information is not available right now. Please try again later.</div>;
   const nextDay = market.days.filter((day) => localDateTime(day.event_date, day.opens_at) > now).sort((a, b) => localDateTime(a.event_date, a.opens_at) - localDateTime(b.event_date, b.opens_at))[0];
   const currentLabel = activeDay ? 'Market is open' : nextDay ? 'Next opening' : 'Market schedule';
-  return <div className="mx-auto max-w-7xl space-y-6 pb-20 font-sans animate-fade-in">
+  return <div className="mx-auto max-w-7xl space-y-6 pb-36 font-sans animate-fade-in">
     <div className="flex items-center gap-2 text-xs font-medium text-[#64748b]"><span>Events</span><ChevronRight size={14} /><span>Weihnachtsmarkt</span></div>
     <section className="relative mb-5 overflow-hidden rounded-lg bg-[#1a2b49] px-5 pb-6 pt-10 text-white shadow-xs sm:px-7">
       <ChristmasTrees />
