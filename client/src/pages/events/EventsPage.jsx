@@ -14,9 +14,11 @@ const categories = [
   { id: 'clothes', label: 'Clothes' },
   { id: 'gifts', label: 'Gifts' },
   { id: 'jewellery', label: 'Jewellery' },
+  { id: 'decorations', label: 'Decorations' },
+  { id: 'arts', label: 'Arts' },
   { id: 'other', label: 'Other' },
 ];
-const colors = { food: '#2383c9', drinks: '#f97316', clothes: '#1a2b49', gifts: '#a855f7', jewellery: '#be185d', other: '#64748b' };
+const colors = { food: '#2383c9', drinks: '#f97316', clothes: '#1a2b49', gifts: '#a855f7', jewellery: '#be185d', decorations: '#0f766e', arts: '#7c3aed', other: '#64748b' };
 const categoryIds = categories.filter(({ id }) => id !== 'all').map(({ id }) => id);
 const categoryList = (value) => [...new Set((Array.isArray(value) ? value : String(value || 'other').split(',')).map((item) => String(item).trim().toLowerCase()).filter((item) => categoryIds.includes(item)))];
 const categoryColor = (value) => colors[categoryList(value)[0]] || colors.other;
@@ -69,7 +71,7 @@ function starterSpeiseShop() {
   ] };
 }
 
-const specialShopNames = new Set(['speise', 'wurst', 'burger', 'technisches hilfswerk', 'dining hall']);
+const specialShopNames = new Set(['speise', 'wurst', 'burger', 'olive tree restaurant', 'leuchtfeuer-kitchen', 'technisches hilfswerk', 'dining hall']);
 const compareStallNames = (a, b) => String(a.name).localeCompare(String(b.name), undefined, { numeric: true, sensitivity: 'base' });
 function getNumberedShopSlots(stalls = []) {
   // Legacy stalls may not have a persisted slot yet. Assign those slots using
@@ -198,7 +200,14 @@ function MarketMap({ stalls, selected, onSelect, editable }) {
   const orderedStalls = [...stalls].sort(compareStallNames);
   const specialShop = (name) => orderedStalls.find((stall) => stall.name.trim().toLowerCase() === name);
   const speise = specialShop('speise') || starterSpeiseShop();
-  const wurst = specialShop('burger') || specialShop('wurst') || { ...starterSpeiseShop(), id: 'map-shop-burger', mapShop: false, localOnly: true, name: 'Burger', hook: 'Burgers and grill food', description: 'Burger menu and details.', prices: [{ name: 'Burger', price: 'Ask at stall' }] };
+  const savedOliveTree = specialShop('olive tree restaurant') || specialShop('burger');
+  const oliveTree = savedOliveTree
+    ? { ...savedOliveTree, name: 'Olive Tree Restaurant' }
+    : { ...starterSpeiseShop(), id: 'map-shop-olive-tree', mapShop: false, localOnly: true, name: 'Olive Tree Restaurant', hook: 'Restaurant food and drinks', description: 'Menu and details for Olive Tree Restaurant.', prices: [{ name: 'Menu item', price: 'Ask at stall' }] };
+  const savedLeuchtfeuer = specialShop('leuchtfeuer-kitchen') || specialShop('wurst');
+  const leuchtfeuer = savedLeuchtfeuer
+    ? { ...savedLeuchtfeuer, name: 'Leuchtfeuer-Kitchen' }
+    : { ...starterSpeiseShop(), id: 'map-shop-leuchtfeuer', mapShop: false, localOnly: true, name: 'Leuchtfeuer-Kitchen', hook: 'Kitchen food and drinks', description: 'Menu and details for Leuchtfeuer-Kitchen.', prices: [{ name: 'Menu item', price: 'Ask at stall' }] };
   const diningHall = specialShop('dining hall');
   const mapPlacedStalls = orderedStalls.filter((stall) => stall.map_custom && stall.map_x != null && stall.map_y != null);
   const shopStalls = getNumberedShopSlots(orderedStalls);
@@ -229,7 +238,8 @@ function MarketMap({ stalls, selected, onSelect, editable }) {
       {rowTiles(shopStalls.slice(10, 20), 11, (index) => ({ left: `${29 + (9 - index) * 6.45}%`, top: '59%' }))}
       {mapPlacedStalls.map((stall) => <button key={stall.id} type="button" title={stall.name} onClick={() => onSelect(stall)} className="absolute z-20 flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-lg border-2 border-white text-xs font-bold text-white shadow-md transition hover:scale-110 sm:h-10 sm:w-10" style={{ left: `${stall.map_x}%`, top: `${stall.map_y}%`, backgroundColor: categoryColor(stall.category) }}>{String(stall.name || '?').trim().slice(0, 1).toUpperCase()}</button>)}
       {fixedShop(speise, 'Speise', 'left-[13%] top-[34%] h-[31%] w-[12%] rounded-xl border-2 border-[#d6e0d8] bg-white/90 p-2 text-xs text-[#425e4c] sm:text-sm')}
-      {fixedShop(wurst, 'Burger', 'right-[2%] top-[31%] h-[24%] w-[10%] rounded-lg border-2 border-slate-200 bg-white px-2 text-center text-[10px] text-[#334155] sm:text-xs')}
+      {fixedShop(oliveTree, 'Olive Tree Restaurant', 'right-[2%] top-[28%] h-[13%] w-[12%] rounded-t-lg border-2 border-slate-200 bg-white px-1 text-center text-[8px] leading-tight text-[#334155] sm:text-[10px]')}
+      {fixedShop(leuchtfeuer, 'Leuchtfeuer-Kitchen', 'right-[2%] top-[44%] h-[13%] w-[12%] rounded-b-lg border-2 border-slate-200 bg-white px-1 text-center text-[8px] leading-tight text-[#334155] sm:text-[10px]')}
       <style>{`@keyframes fireGlow { 0%,100% { box-shadow: 0 0 6px 1px rgba(249,115,22,.35); } 50% { box-shadow: 0 0 18px 6px rgba(249,115,22,.55); } } .fire-glow { animation: fireGlow 2.4s ease-in-out infinite; } @media (prefers-reduced-motion: reduce) { .fire-glow { animation: none; } }`}</style>
       <div className="fire-glow absolute left-1/2 top-3/7 z-[2] flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-dashed border-[#f97316] bg-white text-[9px] font-bold uppercase text-[#f97316] sm:h-14 sm:w-14 sm:text-[10px]">Fire</div>
     </div>
@@ -250,8 +260,10 @@ function StallModal({ stall, onClose, canManage = false, onEdit, onDelete, onRat
     ? `Shop ${stall.map_slot}`
     : stall.map_custom && stall.map_x != null && stall.map_y != null
       ? `Custom map position (${stall.map_x}%, ${stall.map_y}%)`
-      : stall.localOnly || String(stall.name || '').trim().toLowerCase() === 'burger'
-        ? 'Fixed position · Burger'
+      : ['burger', 'olive tree restaurant'].includes(String(stall.name || '').trim().toLowerCase())
+        ? 'Fixed position · Olive Tree Restaurant'
+        : ['wurst', 'leuchtfeuer-kitchen'].includes(String(stall.name || '').trim().toLowerCase())
+          ? 'Fixed position · Leuchtfeuer-Kitchen'
         : String(stall.name || '').trim().toLowerCase() === 'speise'
           ? 'Fixed position · Speise'
           : null;
@@ -382,7 +394,12 @@ export default function EventsPage() {
   const stalls = useMemo(() => {
     const allShops = getNumberedShopSlots(market?.stalls || []);
     allShops.push((market?.stalls || []).find((stall) => stall.name.trim().toLowerCase() === 'speise') || starterSpeiseShop());
-    allShops.push((market?.stalls || []).find((stall) => ['burger', 'wurst'].includes(stall.name.trim().toLowerCase())) || { ...starterSpeiseShop(), id: 'map-shop-burger', mapShop: false, localOnly: true, name: 'Burger', hook: 'Burgers and grill food', description: 'Burger menu and details.', prices: [{ name: 'Burger', price: 'Ask at stall' }] });
+    const fixed = (name, aliases, id, hook, description) => {
+      const saved = (market?.stalls || []).find((stall) => aliases.includes(stall.name.trim().toLowerCase()));
+      return saved ? { ...saved, name } : { ...starterSpeiseShop(), id, mapShop: false, localOnly: true, name, hook, description, prices: [{ name: 'Menu item', price: 'Ask at stall' }] };
+    };
+    allShops.push(fixed('Olive Tree Restaurant', ['olive tree restaurant', 'burger'], 'map-shop-olive-tree', 'Restaurant food and drinks', 'Menu and details for Olive Tree Restaurant.'));
+    allShops.push(fixed('Leuchtfeuer-Kitchen', ['leuchtfeuer-kitchen', 'wurst'], 'map-shop-leuchtfeuer', 'Kitchen food and drinks', 'Menu and details for Leuchtfeuer-Kitchen.'));
     return allShops
       .filter((stall) => {
         if (filter !== 'all' && !normalizedCategories(stall.category).includes(filter)) return false;
@@ -414,7 +431,7 @@ export default function EventsPage() {
         <div className="mt-5 grid gap-3 sm:grid-cols-2"><div className="rounded-lg border border-white/20 bg-white/10 p-4"><p className="text-xs font-medium text-blue-100">{currentLabel}</p>{activeDay ? <><p className="mt-1 text-lg font-semibold">Today, until {timeText(activeDay.closes_at)}</p><p className="mt-1 text-sm text-blue-100">{timeText(activeDay.opens_at)} – {timeText(activeDay.closes_at)}</p></> : nextDay ? <><p className="mt-1 text-lg font-semibold">{formatDay(nextDay.event_date)}</p><p className="mt-1 text-sm text-blue-100">{timeText(nextDay.opens_at)} – {timeText(nextDay.closes_at)}</p></> : <><p className="mt-1 text-lg font-semibold">Dates and hours</p><p className="mt-1 text-sm text-blue-100">This year’s opening days and times are listed on the schedule beside this card.</p></>}</div><div className="rounded-lg border border-white/20 bg-white/10 p-4"><p className="text-xs font-medium text-blue-100">Market schedule</p><div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">{market.days.map((day) => <span key={day.id} className="text-sm"><b>{new Date(`${dateKey(day.event_date)}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short' })}</b> · {timeText(day.opens_at)}–{timeText(day.closes_at)}</span>)}</div></div></div>
       </div>
     </section>
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(300px,.8fr)] xl:gap-6 lg:h-[calc(100dvh-12rem)] lg:min-h-[620px]"><section className="min-w-0 lg:sticky lg:top-4 lg:self-start"><div className="mb-3 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold text-[#0f172a]">Find your way around</h2><p className="text-sm text-[#64748b]">Tap a shop for its menu, details and opening times.</p></div><span className="rounded-full bg-[#e4f2fe] px-3 py-1.5 text-xs font-medium text-[#2383c9]">21 shops</span></div><MarketMap stalls={market.stalls} selected={selected} onSelect={(stall) => { const hours = stallHours(stall, activeDay); const isOpen = activeDay && now >= localDateTime(activeDay.event_date, hours.opens_at) && now < localDateTime(activeDay.event_date, hours.closes_at); setSelected({ ...stall, market_opens_at: hours.opens_at, market_closes_at: hours.closes_at, is_open: Boolean(isOpen) }); }} editable={isAdmin} /></section>
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(300px,.8fr)] xl:gap-6 lg:h-[calc(100dvh-12rem)] lg:min-h-[620px]"><section className="min-w-0 lg:sticky lg:top-4 lg:self-start"><div className="mb-3 flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold text-[#0f172a]">Find your way around</h2><p className="text-sm text-[#64748b]">Tap a shop for its menu, details and opening times.</p></div><span className="rounded-full bg-[#e4f2fe] px-3 py-1.5 text-xs font-medium text-[#2383c9]">{stalls.length} shops</span></div><MarketMap stalls={market.stalls} selected={selected} onSelect={(stall) => { const hours = stallHours(stall, activeDay); const isOpen = activeDay && now >= localDateTime(activeDay.event_date, hours.opens_at) && now < localDateTime(activeDay.event_date, hours.closes_at); setSelected({ ...stall, market_opens_at: hours.opens_at, market_closes_at: hours.closes_at, is_open: Boolean(isOpen) }); }} editable={isAdmin} /></section>
       <section className="min-w-0 lg:h-full lg:overflow-y-auto lg:pr-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"><div className="mb-3 flex items-end justify-between gap-2"><div><h2 className="text-lg font-bold text-[#0f172a]">All stalls</h2><p className="text-sm text-[#64748b]">Compare menus and find your favourites.</p></div><span className="text-xs text-[#64748b]">{stalls.length} shown</span></div><div className="mb-3 flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2.5"><Search size={16} className="shrink-0 text-slate-400"/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search stalls or food" className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-slate-400"/><button onClick={() => setOpenNow((value) => !value)} className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${openNow ? 'bg-[#1a2b49] text-white' : 'bg-[#f8fafb] text-[#64748b]'}`}>{openNow ? 'Open now · On' : 'Open now'}</button></div><div className="mb-4 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">{categories.map(({ id, label }) => <button key={id} onClick={() => setFilter(id)} className={`shrink-0 rounded-lg px-3 py-2 text-xs font-semibold transition ${filter === id ? 'bg-[#1a2b49] text-white' : 'border border-slate-200 bg-white text-[#64748b] hover:bg-slate-50'}`}>{label}</button>)}</div><div className="space-y-2">{stalls.length ? stalls.map((stall) => { const hours = stallHours(stall, activeDay); const isOpen = activeDay && now >= localDateTime(activeDay.event_date, hours.opens_at) && now < localDateTime(activeDay.event_date, hours.closes_at); return <button key={stall.id} onClick={() => setSelected({ ...stall, market_opens_at: hours.opens_at, market_closes_at: hours.closes_at, is_open: Boolean(isOpen) })} className="group flex w-full items-center gap-3 rounded-lg border border-slate-200 bg-white p-3 text-left transition hover:border-[#2383c9]/40 hover:shadow-sm"><span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-xs font-bold ${stall.marker_image_url ? 'bg-white text-[#1a2b49]' : 'text-[#1a2b49]'}`} style={!stall.marker_image_url ? { backgroundColor: `${categoryColor(stall.category)}12` } : undefined}>{stall.marker_image_url ? <img src={stall.marker_image_url} alt="" className="h-full w-full rounded-lg object-cover" /> : String(stall.name || "?").trim().slice(0,1).toUpperCase()}</span><span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold text-[#0f172a]">{stall.name}</span><span className="mt-0.5 block truncate text-sm text-[#64748b]">{stall.hook}</span><span className="block text-[10px] text-[#64748b]">{stall.map_slot ? `Shop ${stall.map_slot}` : stall.localOnly ? "Fixed shop" : "Map location"}</span><span className="mt-1 inline-flex items-center gap-1 text-[11px] text-[#64748b]"><Clock3 size={11}/>{timeText(stall.opens_at || activeDay?.opens_at)}–{timeText(stall.closes_at || activeDay?.closes_at)}{stall.images?.length > 0 && <span className="ml-2">· Menu photos</span>}</span></span><span className="flex shrink-0 flex-col items-end gap-1"><span className="inline-flex items-center gap-1"><RatingStars value={[1, 4].includes(Number(stall.map_slot)) && !stall.rating_count ? 5 : stall.average_rating} size={12}/><span className="text-[10px] font-medium text-[#64748b]">{stall.rating_count ? Number(stall.average_rating).toFixed(1) : [1, 4].includes(Number(stall.map_slot)) ? '5.0' : '—'}</span></span><span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${isOpen ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>{isOpen ? 'Open' : 'Closed'}</span></span></button>; }) : <div className="rounded-lg border border-slate-200 bg-white px-4 py-9 text-center text-sm text-[#64748b]">No stalls match this filter.</div>}</div></section></div>
     {selected && <StallModal stall={selected} canManage={isAdmin} onClose={() => setSelected(null)} onRated={(id, summary) => { setMarket((old) => ({ ...old, stalls: old.stalls.map((item) => item.id === id ? { ...item, ...summary } : item) })); setSelected((old) => old?.id === id ? { ...old, ...summary } : old); }} onEdit={() => { const isVirtualShop = selected.mapShop || selected.localOnly; setEditingStallId(isVirtualShop ? null : selected.id); setEditingStallData(isVirtualShop ? selected : null); setSelected(null); setAdminOpen(true); }} onDelete={() => setConfirmStallDelete(selected)} />}
     {adminOpen && isAdmin && <AdminModal market={market} initialStallId={editingStallId} initialStallData={editingStallData} onClose={() => { setAdminOpen(false); setEditingStallId(null); setEditingStallData(null); }} onStallsChanged={(change) => setMarket((old) => ({ ...old, stalls: change.type === 'delete' ? old.stalls.filter((stall) => stall.id !== change.id) : old.stalls.some((stall) => stall.id === change.stall.id) ? old.stalls.map((stall) => stall.id === change.stall.id ? change.stall : stall) : [...old.stalls, change.stall] }))} onSaved={(data) => { setMarket(data); setAdminOpen(false); setEditingStallId(null); setEditingStallData(null); }} />}

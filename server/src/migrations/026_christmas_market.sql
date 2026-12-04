@@ -46,7 +46,7 @@ ALTER TABLE christmas_market_stalls ALTER COLUMN map_custom SET NOT NULL;
 ALTER TABLE christmas_market_stalls ADD COLUMN IF NOT EXISTS map_slot SMALLINT;
 ALTER TABLE christmas_market_stalls ALTER COLUMN category TYPE VARCHAR(100);
 ALTER TABLE christmas_market_stalls DROP CONSTRAINT IF EXISTS christmas_market_stalls_category_check;
-ALTER TABLE christmas_market_stalls ADD CONSTRAINT christmas_market_stalls_category_check CHECK (category ~ '^(food|drinks|clothes|gifts|jewellery|other)(,(food|drinks|clothes|gifts|jewellery|other))*$');
+ALTER TABLE christmas_market_stalls ADD CONSTRAINT christmas_market_stalls_category_check CHECK (category ~ '^(food|drinks|clothes|gifts|jewellery|decorations|arts|other)(,(food|drinks|clothes|gifts|jewellery|decorations|arts|other))*$');
 UPDATE christmas_market_stalls SET map_slot = CASE
   WHEN LOWER(name) LIKE 'shop 1%' OR LOWER(name) LIKE 'getränke%' THEN 1
   WHEN LOWER(name) LIKE 'shop 20%' OR LOWER(name) LIKE 'crêpes%' OR LOWER(name) LIKE 'crepes%' THEN 20

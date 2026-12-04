@@ -9,7 +9,7 @@ const DAYS = `SELECT id, TO_CHAR(event_date, 'YYYY-MM-DD') AS event_date, opens_
               FROM christmas_market_days ORDER BY sort_order, event_date`;
 const STALLS = `SELECT * FROM christmas_market_stalls ORDER BY name`;
 const fields = ['name', 'category', 'hook', 'marker_icon', 'marker_image_url', 'description', 'opens_at', 'closes_at', 'prices', 'images', 'map_x', 'map_y', 'map_custom', 'map_slot'];
-const validCategories = new Set(['food', 'drinks', 'clothes', 'gifts', 'jewellery', 'other']);
+const validCategories = new Set(['food', 'drinks', 'clothes', 'gifts', 'jewellery', 'decorations', 'arts', 'other']);
 const parseCategories = (value) => {
   const values = Array.isArray(value) ? value : String(value || 'other').split(',');
   const normalized = [...new Set(values.map((item) => String(item).trim().toLowerCase()).filter((item) => validCategories.has(item)))];
@@ -95,7 +95,7 @@ const ensureMarketSchema = () => {
         ALTER TABLE christmas_market_stalls ADD COLUMN IF NOT EXISTS map_slot SMALLINT;
         ALTER TABLE christmas_market_stalls ALTER COLUMN category TYPE VARCHAR(100);
         ALTER TABLE christmas_market_stalls DROP CONSTRAINT IF EXISTS christmas_market_stalls_category_check;
-        ALTER TABLE christmas_market_stalls ADD CONSTRAINT christmas_market_stalls_category_check CHECK (category ~ '^(food|drinks|clothes|gifts|jewellery|other)(,(food|drinks|clothes|gifts|jewellery|other))*$');
+        ALTER TABLE christmas_market_stalls ADD CONSTRAINT christmas_market_stalls_category_check CHECK (category ~ '^(food|drinks|clothes|gifts|jewellery|decorations|arts|other)(,(food|drinks|clothes|gifts|jewellery|decorations|arts|other))*$');
         UPDATE christmas_market_stalls SET map_slot = CASE
           WHEN LOWER(name) LIKE 'shop 1%' OR LOWER(name) LIKE 'getränke%' THEN 1
           WHEN LOWER(name) LIKE 'shop 20%' OR LOWER(name) LIKE 'crêpes%' OR LOWER(name) LIKE 'crepes%' THEN 20
@@ -115,9 +115,34 @@ const ensureMarketSchema = () => {
   return schemaReady;
 };
 
+const ensureFixedShopRecords = async () => {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock(48392017)');
+    await client.query(`
+    INSERT INTO christmas_market_stalls (name, category, hook, description, prices, images, map_custom)
+    SELECT 'Olive Tree Restaurant', 'food', 'Restaurant food and drinks', 'Menu and details for Olive Tree Restaurant.',
+           '[{"name":"Menu item","price":"Ask at stall"}]'::jsonb, '[]'::jsonb, FALSE
+    WHERE NOT EXISTS (SELECT 1 FROM christmas_market_stalls WHERE LOWER(name) IN ('olive tree restaurant', 'burger'));
+    INSERT INTO christmas_market_stalls (name, category, hook, description, prices, images, map_custom)
+    SELECT 'Leuchtfeuer-Kitchen', 'food', 'Kitchen food and drinks', 'Menu and details for Leuchtfeuer-Kitchen.',
+           '[{"name":"Menu item","price":"Ask at stall"}]'::jsonb, '[]'::jsonb, FALSE
+    WHERE NOT EXISTS (SELECT 1 FROM christmas_market_stalls WHERE LOWER(name) IN ('leuchtfeuer-kitchen', 'wurst'));
+  `);
+    await client.query('COMMIT');
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
 export const getMarket = async (req, res, next) => {
   try {
     await ensureMarketSchema();
+    await ensureFixedShopRecords();
     // Keep the initially supplied sample schedule visible until a super admin
     // replaces it; if an older setup was saved with no days, restore defaults.
     const count = await query('SELECT COUNT(*)::int AS count FROM christmas_market_days');
