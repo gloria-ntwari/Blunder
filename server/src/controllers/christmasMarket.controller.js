@@ -197,7 +197,7 @@ export const createStall = async (req, res, next) => {
 export const updateStall = async (req, res, next) => {
   try {
     await ensureMarketSchema();
-    const existing = await query('SELECT images FROM christmas_market_stalls WHERE id=$1', [req.params.id]);
+    const existing = await query('SELECT images, map_slot FROM christmas_market_stalls WHERE id=$1', [req.params.id]);
     if (!existing.rows.length) return res.status(404).json({ message: 'Stall not found' });
     let images = req.body.images ? parseJsonField(req.body.images) : normalize(existing.rows[0]).images || [];
     const uploadedImages = req.files?.images || [];
@@ -206,7 +206,13 @@ export const updateStall = async (req, res, next) => {
       for (const file of uploadedImages) images.push(await uploadImage(file.buffer, 'blunder/christmas-market'));
     }
     const sets = fields.map((field, i) => `${field}=$${i + 1}`).join(', ');
-    const values = fields.map((field) => field === 'images' ? JSON.stringify(images) : field === 'prices' ? JSON.stringify(parseJsonField(req.body.prices)) : requestFieldValue(field, req.body));
+    const values = fields.map((field) => {
+      if (field === 'images') return JSON.stringify(images);
+      if (field === 'prices') return JSON.stringify(parseJsonField(req.body.prices));
+      const value = requestFieldValue(field, req.body);
+      if (field === 'map_slot' && value == null) return existing.rows[0].map_slot;
+      return value;
+    });
     const markerImage = req.files?.marker_image?.[0];
     const markerIndex = fields.indexOf('marker_image_url');
     if (markerImage) values[markerIndex] = await uploadImage(markerImage.buffer, 'blunder/christmas-market/markers');
