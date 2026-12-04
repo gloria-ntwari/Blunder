@@ -9,11 +9,18 @@ const DAYS = `SELECT id, TO_CHAR(event_date, 'YYYY-MM-DD') AS event_date, opens_
               FROM christmas_market_days ORDER BY sort_order, event_date`;
 const STALLS = `SELECT * FROM christmas_market_stalls ORDER BY name`;
 const fields = ['name', 'category', 'hook', 'marker_icon', 'marker_image_url', 'description', 'opens_at', 'closes_at', 'prices', 'images', 'map_x', 'map_y', 'map_custom', 'map_slot'];
+const validCategories = new Set(['food', 'drinks', 'clothes', 'gifts', 'jewellery', 'other']);
+const parseCategories = (value) => {
+  const values = Array.isArray(value) ? value : String(value || 'other').split(',');
+  const normalized = [...new Set(values.map((item) => String(item).trim().toLowerCase()).filter((item) => validCategories.has(item)))];
+  return normalized.length ? normalized.join(',') : 'other';
+};
 const numericFields = new Set(['map_x', 'map_y', 'map_slot']);
 const nullableFields = new Set(['opens_at', 'closes_at', ...numericFields]);
 const requestFieldValue = (field, body) => {
   const value = body[field];
   if (field === 'map_custom') return value === 'true' || value === true;
+  if (field === 'category') return parseCategories(value);
   if (nullableFields.has(field) && (value == null || String(value).trim() === '')) return null;
   if (numericFields.has(field)) {
     const number = Number(value);
@@ -26,7 +33,7 @@ const parseJsonField = (value, fallback = []) => {
   if (typeof value !== 'string' || !value) return fallback;
   try { return JSON.parse(value); } catch { return fallback; }
 };
-const normalize = (stall) => ({ ...stall, prices: typeof stall.prices === 'string' ? JSON.parse(stall.prices) : stall.prices, images: typeof stall.images === 'string' ? JSON.parse(stall.images) : stall.images });
+const normalize = (stall) => ({ ...stall, category: String(stall.category || 'other').toLowerCase().split(',').filter(Boolean), prices: typeof stall.prices === 'string' ? JSON.parse(stall.prices) : stall.prices, images: typeof stall.images === 'string' ? JSON.parse(stall.images) : stall.images });
 const readMarket = async (userId) => {
   const [settings, days, stalls, ratings] = await Promise.all([
     query(SETTINGS), query(DAYS), query(STALLS),
@@ -40,7 +47,7 @@ const readMarket = async (userId) => {
     stalls: stalls.rows.map((stall) => ({
       ...normalize(stall),
       ...(stall.created_by ? {} : { opens_at: null, closes_at: null }),
-      category: String(stall.category || 'other').toLowerCase(),
+      category: String(stall.category || 'other').toLowerCase().split(',').filter(Boolean),
       average_rating: Number(ratingsByStall.get(stall.id)?.average_rating || 0),
       rating_count: ratingsByStall.get(stall.id)?.rating_count || 0,
       user_rating: ratingsByStall.get(stall.id)?.user_rating || null,
@@ -66,7 +73,7 @@ const ensureMarketSchema = () => {
         );
         CREATE TABLE IF NOT EXISTS christmas_market_stalls (
           id UUID PRIMARY KEY DEFAULT gen_random_uuid(), name VARCHAR(150) NOT NULL,
-          category VARCHAR(30) NOT NULL DEFAULT 'other' CHECK (category IN ('food','drinks','clothes','other')),
+          category VARCHAR(100) NOT NULL DEFAULT 'other',
           hook VARCHAR(220) NOT NULL DEFAULT '', marker_icon VARCHAR(12), marker_image_url TEXT, description TEXT NOT NULL DEFAULT '', opens_at TIME, closes_at TIME,
           prices JSONB NOT NULL DEFAULT '[]'::jsonb, images JSONB NOT NULL DEFAULT '[]'::jsonb,
           map_x NUMERIC(5,2), map_y NUMERIC(5,2), map_custom BOOLEAN NOT NULL DEFAULT FALSE, map_slot SMALLINT, created_by UUID REFERENCES users(id) ON DELETE SET NULL,
@@ -86,6 +93,9 @@ const ensureMarketSchema = () => {
         UPDATE christmas_market_stalls SET map_custom=FALSE WHERE map_custom IS NULL;
         ALTER TABLE christmas_market_stalls ALTER COLUMN map_custom SET NOT NULL;
         ALTER TABLE christmas_market_stalls ADD COLUMN IF NOT EXISTS map_slot SMALLINT;
+        ALTER TABLE christmas_market_stalls ALTER COLUMN category TYPE VARCHAR(100);
+        ALTER TABLE christmas_market_stalls DROP CONSTRAINT IF EXISTS christmas_market_stalls_category_check;
+        ALTER TABLE christmas_market_stalls ADD CONSTRAINT christmas_market_stalls_category_check CHECK (category ~ '^(food|drinks|clothes|gifts|jewellery|other)(,(food|drinks|clothes|gifts|jewellery|other))*$');
         UPDATE christmas_market_stalls SET map_slot = CASE
           WHEN LOWER(name) LIKE 'shop 1%' OR LOWER(name) LIKE 'getränke%' THEN 1
           WHEN LOWER(name) LIKE 'shop 20%' OR LOWER(name) LIKE 'crêpes%' OR LOWER(name) LIKE 'crepes%' THEN 20

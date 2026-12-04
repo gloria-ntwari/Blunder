@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS christmas_market_days (
 CREATE TABLE IF NOT EXISTS christmas_market_stalls (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name VARCHAR(150) NOT NULL,
-  category VARCHAR(30) NOT NULL DEFAULT 'other' CHECK (category IN ('food', 'drinks', 'clothes', 'other')),
+  category VARCHAR(100) NOT NULL DEFAULT 'other',
   hook VARCHAR(220) NOT NULL DEFAULT '',
   marker_icon VARCHAR(12),
   marker_image_url TEXT,
@@ -44,6 +44,9 @@ ALTER TABLE christmas_market_stalls ALTER COLUMN map_custom SET DEFAULT FALSE;
 UPDATE christmas_market_stalls SET map_custom=FALSE WHERE map_custom IS NULL;
 ALTER TABLE christmas_market_stalls ALTER COLUMN map_custom SET NOT NULL;
 ALTER TABLE christmas_market_stalls ADD COLUMN IF NOT EXISTS map_slot SMALLINT;
+ALTER TABLE christmas_market_stalls ALTER COLUMN category TYPE VARCHAR(100);
+ALTER TABLE christmas_market_stalls DROP CONSTRAINT IF EXISTS christmas_market_stalls_category_check;
+ALTER TABLE christmas_market_stalls ADD CONSTRAINT christmas_market_stalls_category_check CHECK (category ~ '^(food|drinks|clothes|gifts|jewellery|other)(,(food|drinks|clothes|gifts|jewellery|other))*$');
 UPDATE christmas_market_stalls SET map_slot = CASE
   WHEN LOWER(name) LIKE 'shop 1%' OR LOWER(name) LIKE 'getränke%' THEN 1
   WHEN LOWER(name) LIKE 'shop 20%' OR LOWER(name) LIKE 'crêpes%' OR LOWER(name) LIKE 'crepes%' THEN 20
