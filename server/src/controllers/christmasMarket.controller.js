@@ -9,6 +9,18 @@ const DAYS = `SELECT id, TO_CHAR(event_date, 'YYYY-MM-DD') AS event_date, opens_
               FROM christmas_market_days ORDER BY sort_order, event_date`;
 const STALLS = `SELECT * FROM christmas_market_stalls ORDER BY name`;
 const fields = ['name', 'category', 'hook', 'marker_icon', 'marker_image_url', 'description', 'opens_at', 'closes_at', 'prices', 'images', 'map_x', 'map_y', 'map_custom', 'map_slot'];
+const numericFields = new Set(['map_x', 'map_y', 'map_slot']);
+const nullableFields = new Set(['opens_at', 'closes_at', ...numericFields]);
+const requestFieldValue = (field, body) => {
+  const value = body[field];
+  if (field === 'map_custom') return value === 'true' || value === true;
+  if (nullableFields.has(field) && (value == null || String(value).trim() === '')) return null;
+  if (numericFields.has(field)) {
+    const number = Number(value);
+    return Number.isFinite(number) ? number : null;
+  }
+  return value ?? null;
+};
 const parseJsonField = (value, fallback = []) => {
   if (Array.isArray(value)) return value;
   if (typeof value !== 'string' || !value) return fallback;
@@ -133,6 +145,19 @@ export const rateStall = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+export const removeStallRating = async (req, res, next) => {
+  try {
+    await ensureMarketSchema();
+    await query('DELETE FROM christmas_market_ratings WHERE stall_id=$1 AND user_id=$2', [req.params.id, req.user.id]);
+    const summary = await query(
+      `SELECT AVG(rating)::numeric(3,2) AS average_rating, COUNT(*)::int AS rating_count
+       FROM christmas_market_ratings WHERE stall_id=$1`,
+      [req.params.id],
+    );
+    res.json({ ...summary.rows[0], average_rating: Number(summary.rows[0].average_rating || 0), user_rating: null });
+  } catch (err) { next(err); }
+};
+
 export const updateMarket = async (req, res, next) => {
   const client = await pool.connect();
   try {
@@ -161,7 +186,7 @@ export const createStall = async (req, res, next) => {
       for (const file of uploadedImages) images.push(await uploadImage(file.buffer, 'blunder/christmas-market'));
     }
     const markerImage = req.files?.marker_image?.[0];
-    const values = fields.map((field) => field === 'images' ? images : field === 'marker_image_url' && markerImage ? null : field === 'prices' ? parseJsonField(req.body.prices) : field === 'map_custom' ? req.body.map_custom === 'true' || req.body.map_custom === true : ['opens_at', 'closes_at', 'map_slot'].includes(field) && req.body[field] === '' ? null : req.body[field] ?? null);
+    const values = fields.map((field) => field === 'images' ? images : field === 'marker_image_url' && markerImage ? null : field === 'prices' ? parseJsonField(req.body.prices) : requestFieldValue(field, req.body));
     const markerIndex = fields.indexOf('marker_image_url');
     if (markerImage) values[markerIndex] = await uploadImage(markerImage.buffer, 'blunder/christmas-market/markers');
     const result = await query(`INSERT INTO christmas_market_stalls (${fields.join(',')}, created_by) VALUES (${fields.map((_, i) => `$${i + 1}`).join(',')}, $${fields.length + 1}) RETURNING *`, [...values.map((v, i) => ['prices', 'images'].includes(fields[i]) ? JSON.stringify(v) : v), req.user.id]);
@@ -181,7 +206,7 @@ export const updateStall = async (req, res, next) => {
       for (const file of uploadedImages) images.push(await uploadImage(file.buffer, 'blunder/christmas-market'));
     }
     const sets = fields.map((field, i) => `${field}=$${i + 1}`).join(', ');
-    const values = fields.map((field) => field === 'images' ? JSON.stringify(images) : field === 'prices' ? JSON.stringify(parseJsonField(req.body.prices)) : field === 'map_custom' ? req.body.map_custom === 'true' || req.body.map_custom === true : ['opens_at', 'closes_at', 'map_slot'].includes(field) && req.body[field] === '' ? null : req.body[field] ?? null);
+    const values = fields.map((field) => field === 'images' ? JSON.stringify(images) : field === 'prices' ? JSON.stringify(parseJsonField(req.body.prices)) : requestFieldValue(field, req.body));
     const markerImage = req.files?.marker_image?.[0];
     const markerIndex = fields.indexOf('marker_image_url');
     if (markerImage) values[markerIndex] = await uploadImage(markerImage.buffer, 'blunder/christmas-market/markers');
